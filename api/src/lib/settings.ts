@@ -18,6 +18,7 @@ export interface Settings {
   periodOwner: string;
   periodShared: boolean;
   intimacyEnabled: boolean;
+  chatBgKey?: string;
   theme: typeof DEFAULT_THEME;
 }
 

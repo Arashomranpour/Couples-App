@@ -1,7 +1,7 @@
 import { Hono } from 'hono';
 import { type Env, type App, type Ctx, pkOf, body } from './lib/http';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
-import { S3Client, ListObjectsV2Command, DeleteObjectsCommand } from '@aws-sdk/client-s3';
+import { S3Client, ListObjectsV2Command, DeleteObjectsCommand, DeleteObjectCommand } from '@aws-sdk/client-s3';
 import { HttpError, bad, str, isDate, makeCode, rid } from './lib/util';
 import { getItem, putItem, delItem, tx, T, deleteAll } from './lib/db';
 import { hashPassword, verifyPassword, fakeVerify, signToken, verifyToken, hit, clearHits } from './lib/auth';
@@ -168,6 +168,7 @@ export function buildApp(): App {
       ...s,
       title: s.title || meta.name || 'Our Space',
       theme: { ...theme, bgKey, bgUrl: bgKey ? `/api/media/bg/${bgKey}.jpg` : null },
+      chatBgUrl: s.chatBgKey ? `/api/media/bg/${s.chatBgKey}.jpg` : null,
       me,
       users,
       couple: { id: meta.id, members: meta.members, invite: meta.invite ?? null, plan: meta.plan, trialEndsAt: meta.trialEndsAt },
@@ -189,6 +190,15 @@ export function buildApp(): App {
     }
     if ('periodShared' in b && (!cur.periodOwner || cur.periodOwner === c.get('user'))) next.periodShared = !!b.periodShared;
     if ('intimacyEnabled' in b) next.intimacyEnabled = !!b.intimacyEnabled;
+    // The chat background is shared: either of you can change it, and it only shows in Chat.
+    if ('chatBgKey' in b) {
+      const key = typeof b.chatBgKey === 'string' && /^[a-f0-9]{16}$/.test(b.chatBgKey) ? b.chatBgKey : undefined;
+      const old = cur.chatBgKey;
+      next.chatBgKey = key;
+      if (old && old !== key && process.env.BUCKET_NAME && old !== cur.theme.bgKey) {
+        await new S3Client({}).send(new DeleteObjectCommand({ Bucket: process.env.BUCKET_NAME, Key: `c/${c.get('couple')}/bg/${old}.jpg` })).catch(() => {});
+      }
+    }
     if ('theme' in b) next.theme = cleanTheme(b.theme, cur.theme);
     await saveSettings(pk, next);
     return c.json({ ok: true });

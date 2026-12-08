@@ -19,6 +19,7 @@ export type Settings = {
   periodShared: boolean;
   intimacyEnabled: boolean;
   theme: Theme;
+  chatBgUrl?: string | null;
   me: User;
   users: User[];
   couple: { id: string; members: number; invite: string | null; plan: string; trialEndsAt: string };

@@ -5,6 +5,7 @@ import { ymd } from '../lib/dates';
 import { ErrorNote, PageHeader, Spinner } from '../components/ui';
 import NotifyToggle from '../components/NotifyToggle';
 import { usePresence, seenText } from '../lib/presence';
+import { uploadBackground } from '../lib/image';
 
 type Msg = {
   id: string;
@@ -29,7 +30,9 @@ const dayLabel = (iso: string, today: string) => {
 };
 
 export default function Chat() {
-  const { s, other, nameOf, today } = useApp();
+  const { s, other, nameOf, today, reload } = useApp();
+  const fileRef = useRef<HTMLInputElement>(null);
+  const [bgBusy, setBgBusy] = useState(false);
   const { p: presence } = usePresence();
   const [data, setData] = useState<Res | null>(null);
   const [err, setErr] = useState('');
@@ -97,6 +100,31 @@ export default function Chat() {
     }
   }
 
+  async function pickBg(f?: File) {
+    if (!f) return;
+    setErr('');
+    setBgBusy(true);
+    try {
+      const key = await uploadBackground(f);
+      await api.put('/settings', { chatBgKey: key });
+      await reload();
+    } catch (e) {
+      setErr(errMsg(e));
+    } finally {
+      setBgBusy(false);
+      if (fileRef.current) fileRef.current.value = '';
+    }
+  }
+  async function removeBg() {
+    setErr('');
+    try {
+      await api.put('/settings', { chatBgKey: null });
+      await reload();
+    } catch (e) {
+      setErr(errMsg(e));
+    }
+  }
+
   async function del(m: Msg) {
     if (!confirm('Delete this message for both of you?')) return;
     setPicked(null);
@@ -118,12 +146,23 @@ export default function Chat() {
   if (!data) return err ? <ErrorNote msg={err} /> : <Spinner />;
 
   const items = data.items;
+  const bg = s.chatBgUrl ?? null;
   const lastMine = [...items].reverse().find((m) => m.from === s.me.username && !m.deleted);
   const nameFor = (u: string) => (u === s.me.username ? 'You' : nameOf(u));
 
   return (
     <>
-      <PageHeader title={other.displayName} sub={seenText(presence?.other ?? null) || 'Just the two of you'} />
+      <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => pickBg(e.target.files?.[0])} />
+      <PageHeader
+        title={other.displayName}
+        sub={seenText(presence?.other ?? null) || 'Just the two of you'}
+        right={
+          <div className="flex gap-1.5">
+            <button className="chip" disabled={bgBusy} onClick={() => fileRef.current?.click()}>{bgBusy ? '…' : '🖼️ Chat photo'}</button>
+            {s.chatBgUrl && <button className="chip" onClick={removeBg}>✕</button>}
+          </div>
+        }
+      />
       <NotifyToggle compact />
       <ErrorNote msg={err} />
       <div
@@ -132,7 +171,8 @@ export default function Chat() {
           const el = e.currentTarget;
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
         }}
-        className="glass mb-3 h-[calc(100dvh-21rem)] min-h-64 overflow-y-auto p-3 md:h-[calc(100dvh-18rem)]"
+        className="glass relative mb-3 h-[calc(100dvh-21rem)] min-h-64 overflow-y-auto p-3 md:h-[calc(100dvh-18rem)]"
+        style={bg ? { backgroundImage: `linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.35)), url(${bg})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'local' } : undefined}
       >
         {items.length === 0 && <div className="muted grid h-full place-items-center text-center text-sm">Say hi to {other.displayName} 💗</div>}
         {items.map((m, i) => {
@@ -147,7 +187,7 @@ export default function Chat() {
                     type="button"
                     disabled={m.deleted}
                     onClick={() => setPicked(picked === m.id ? null : m.id)}
-                    className={`block w-full rounded-2xl px-3 py-2 text-left text-[15px] leading-snug break-words whitespace-pre-wrap ${m.deleted ? 'border border-white/20 italic opacity-60' : mine ? 'bg-[var(--accent)] text-white' : 'bg-white/20'}`}
+                    className={`block w-full rounded-2xl px-3 py-2 text-left text-[15px] leading-snug break-words whitespace-pre-wrap ${m.deleted ? 'border border-white/20 italic opacity-60' : mine ? 'bg-[var(--accent)] text-white' : bg ? 'bg-black/55 text-white' : 'bg-white/20'}`}
                   >
                     {m.deleted ? 'Message deleted' : (
                       <>
