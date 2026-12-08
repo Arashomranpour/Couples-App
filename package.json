@@ -1,0 +1,23 @@
+{
+  "name": "our-space",
+  "private": true,
+  "version": "1.0.0",
+  "workspaces": [
+    "web",
+    "api",
+    "infra"
+  ],
+  "scripts": {
+    "dev:api": "npm -w api run dev",
+    "dev:web": "npm -w web run dev",
+    "build:web": "npm -w web run build",
+    "deploy": "npm run build:web && npm -w infra run deploy",
+    "icons": "node scripts/make-icons.mjs",
+    "typecheck": "npm -w api run typecheck && npm -w web run typecheck && npm -w infra run typecheck"
+  },
+  "devDependencies": {
+    "sharp": "^0.35.6",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2"
+  }
+}
