@@ -2,7 +2,7 @@ import type { ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 
 // Fill these in before you start selling. They appear in both documents.
-const OPERATOR = 'the operator of Our Space';
+const OPERATOR = 'Alex Omra';
 const CONTACT = 'the contact address shown on the sign-in page or in the app store listing';
 const UPDATED = '8 December 2026';
 
