@@ -78,6 +78,18 @@ export async function query(pk: string, o: QueryOpts = {}): Promise<{ items: Ite
   }
 }
 
+/** Delete every item under a partition key whose sort key starts with `prefix`. */
+export async function deletePrefix(pk: string, prefix: string) {
+  const { items } = await query(pk, { prefix, all: true });
+  for (let i = 0; i < items.length; i += 25) {
+    await client.send(
+      new BatchWriteCommand({
+        RequestItems: { [T()]: items.slice(i, i + 25).map((it) => ({ DeleteRequest: { Key: { pk: it.pk, sk: it.sk } } })) },
+      }),
+    );
+  }
+}
+
 /** Delete every item under a partition key. */
 export async function deleteAll(pk: string) {
   const { items } = await query(pk, { all: true });

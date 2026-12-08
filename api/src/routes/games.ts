@@ -1,6 +1,6 @@
 import { type App, body, pkOf } from '../lib/http';
 import { HttpError, bad } from '../lib/util';
-import { getItem, putItem, query, tx, T } from '../lib/db';
+import { getItem, putItem, delItem, query, tx, T, deletePrefix } from '../lib/db';
 import { getMembers } from '../lib/settings';
 import { notify } from '../lib/push';
 import { WYR_COUNT } from '../lib/limits';
@@ -199,6 +199,40 @@ export function registerGames(app: App) {
   });
 
 
+
+  // ---------- would you rather: clearing all answers also needs the other person's OK ----------
+  const WYR_RESET = 'WYRRESET';
+  app.post('/games/wyr/reset-request', async (c) => {
+    const pk = pkOf(c);
+    const me = c.get('user');
+    const other = (await getMembers(pk)).find((m) => m.username !== me);
+    if (!other) throw bad('Your partner has not joined yet');
+    const cur = await getItem(pk, WYR_RESET);
+    if (cur) throw new HttpError(409, cur.by === me ? 'You already asked' : 'Your partner already asked. Answer their request first.');
+    await putItem({ pk, sk: WYR_RESET, by: me, score: false });
+    const mine = (await getMembers(pk)).find((m) => m.username === me)?.displayName ?? 'Your partner';
+    await notify(pk, other.username, { title: 'Would you rather', body: `${mine} would like to clear all your answers and start over. Open Games to answer.`, url: '/games' });
+    return c.json({ reset: { by: me, score: false } });
+  });
+  app.post('/games/wyr/reset-answer', async (c) => {
+    const pk = pkOf(c);
+    const me = c.get('user');
+    const b = await body(c);
+    const cur = await getItem(pk, WYR_RESET);
+    if (!cur) throw bad('There is no reset request');
+    if (b.cancel) {
+      if (cur.by !== me) throw new HttpError(403, 'Only the person who asked can cancel');
+      await delItem(pk, WYR_RESET);
+      return c.json({ reset: null });
+    }
+    if (cur.by === me) throw new HttpError(403, 'The other person has to answer');
+    if (b.approve) await deletePrefix(pk, 'WYR#');
+    await delItem(pk, WYR_RESET);
+    const name = (await getMembers(pk)).find((m) => m.username === me)?.displayName ?? 'Your partner';
+    await notify(pk, cur.by, { title: 'Would you rather', body: `${name} ${b.approve ? 'agreed. All answers were cleared.' : 'said no to starting over.'}`, url: '/games' });
+    return c.json({ reset: null });
+  });
+
   // ---------- resetting a game needs the other person's OK ----------
   // An approved reset starts the board over. The abandoned game is never counted as a win, loss or draw.
   // The person asking can also choose to set the score back to 0 (still only if the other approves).
@@ -273,7 +307,8 @@ export function registerGames(app: App) {
       const theirs = Object.entries(it.votes ?? {}).find(([u]) => u !== me)?.[1] as string | undefined;
       out[it.q] = { me: mine, other: mine ? theirs : theirs ? 'hidden' : undefined };
     }
-    return c.json({ items: out });
+    const reset = await getItem(pk, 'WYRRESET');
+    return c.json({ items: out, reset: reset ? { by: reset.by, score: false } : null });
   });
 
   app.put('/wyr/:q', async (c) => {

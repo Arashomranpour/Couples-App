@@ -133,6 +133,7 @@ function order(seed: string): number[] {
 function WouldYouRather() {
   const { s, other } = useApp();
   const [votes, setVotes] = useState<Votes | null>(null);
+  const [resetReq, setResetReq] = useState<ResetReq>(null);
   const [err, setErr] = useState('');
   const [cats, setCats] = useState<WyrCat[]>(['fun', 'romantic', 'deep']);
   const [current, setCurrent] = useState<number | null>(null);
@@ -143,7 +144,9 @@ function WouldYouRather() {
 
   const load = useCallback(async () => {
     try {
-      setVotes((await api.get<{ items: Votes }>('/wyr')).items);
+      const d = await api.get<{ items: Votes; reset: ResetReq }>('/wyr');
+      setVotes(d.items);
+      setResetReq(d.reset ?? null);
     } catch (e) {
       setErr(errMsg(e));
     }
@@ -203,6 +206,7 @@ function WouldYouRather() {
         <button className={`chip ${view === 'ours' ? 'on' : ''}`} onClick={() => setView('ours')}>Our answers {done.length > 0 && `(${same}/${done.length} the same)`}</button>
       </div>
       <ErrorNote msg={err} />
+      <div className="mb-3"><ResetBar<{ reset: ResetReq }> game="wyr" reset={resetReq} onState={() => { setCurrent(null); load(); }} /></div>
 
       {view === 'play' &&
         (active.length === 0 ? (
