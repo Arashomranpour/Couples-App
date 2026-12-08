@@ -172,7 +172,7 @@ export default function Chat() {
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
         }}
         className="glass relative mb-3 h-[calc(100dvh-21rem)] min-h-64 overflow-y-auto p-3 md:h-[calc(100dvh-18rem)]"
-        style={bg ? { backgroundImage: `linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.35)), url(${bg})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundAttachment: 'local' } : undefined}
+        style={bg ? { backgroundImage: `linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.35)), url(${bg})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat', backgroundAttachment: 'scroll' } : undefined}
       >
         {items.length === 0 && <div className="muted grid h-full place-items-center text-center text-sm">Say hi to {other.displayName} 💗</div>}
         {items.map((m, i) => {
