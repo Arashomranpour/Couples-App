@@ -38,3 +38,10 @@ export function makeCode(len = 8) {
   for (let i = 0; i < len; i++) out += ALPHABET[b[i] % ALPHABET.length];
   return out;
 }
+
+const utcOf = (s: string) => {
+  const [y, m, d] = s.split('-').map(Number);
+  return Date.UTC(y, m - 1, d);
+};
+export const addDays = (s: string, n: number) => new Date(utcOf(s) + n * 86400000).toISOString().slice(0, 10);
+export const diffDays = (a: string, b: string) => Math.round((utcOf(b) - utcOf(a)) / 86400000);

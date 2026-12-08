@@ -5,6 +5,7 @@ import { useApp } from '../lib/store';
 import { addMonths, fmtMonth, monthGrid, monthOf, onDay } from '../lib/dates';
 import { cycleStats, dayKind } from '../lib/cycle';
 import type { Ach, EventItem, Photo, PeriodRes } from '../lib/types';
+import { specialsOn } from '../lib/holidays';
 import DayPanel from '../components/DayPanel';
 import PhotoViewer from '../components/PhotoViewer';
 import { PageHeader } from '../components/ui';
@@ -13,6 +14,7 @@ const LAYERS = [
   { k: 'photos', label: '📷 Photos' },
   { k: 'events', label: '🎉 Events' },
   { k: 'ach', label: '✨ Wins' },
+  { k: 'hol', label: '🇪🇸 Holidays' },
   { k: 'cycle', label: '🌸 Cycle' },
 ] as const;
 type Layers = Record<(typeof LAYERS)[number]['k'], boolean>;
@@ -24,9 +26,9 @@ export default function CalendarPage() {
   const [viewer, setViewer] = useState<{ list: Photo[]; i: number } | null>(null);
   const [layers, setLayers] = useState<Layers>(() => {
     try {
-      return { photos: true, events: true, ach: true, cycle: true, ...JSON.parse(localStorage.getItem('layers') ?? '{}') };
+      return { photos: true, events: true, ach: true, hol: true, cycle: true, ...JSON.parse(localStorage.getItem('layers') ?? '{}') };
     } catch {
-      return { photos: true, events: true, ach: true, cycle: true };
+      return { photos: true, events: true, ach: true, hol: true, cycle: true };
     }
   });
 
@@ -82,6 +84,7 @@ export default function CalendarPage() {
             const de = layers.events ? E.filter((e) => onDay(e, date)) : [];
             const da = layers.ach ? A.filter((a) => a.date === date) : [];
             const kind = layers.cycle && period.data ? dayKind(date, logs, stats, today) : null;
+            const sp = layers.hol ? specialsOn(date) : [];
             const isToday = date === today;
             return (
               <button
@@ -89,7 +92,7 @@ export default function CalendarPage() {
                 onClick={() => setSel(date)}
                 className={`relative aspect-square overflow-hidden rounded-xl text-left ${inMonth ? '' : 'opacity-35'} ${isToday ? 'ring-2 ring-white' : ''}`}
                 style={{
-                  background: kind === 'period' ? 'rgba(229,72,77,.55)' : kind === 'predicted' ? 'rgba(229,72,77,.22)' : 'rgba(255,255,255,.1)',
+                  background: kind === 'period' ? 'rgba(229,72,77,.55)' : kind === 'predicted' ? 'rgba(229,72,77,.22)' : sp.some((x) => x.kind === 'holiday') ? 'rgba(255,200,80,.2)' : 'rgba(255,255,255,.1)',
                   border: kind === 'predicted' ? '1px dashed rgba(255,255,255,.5)' : undefined,
                 }}
               >
@@ -98,7 +101,8 @@ export default function CalendarPage() {
                 <span className="absolute top-0.5 left-1 text-[11px] font-semibold drop-shadow sm:text-xs">{Number(date.slice(8))}</span>
                 {dp.length > 1 && <span className="absolute top-0.5 right-1 rounded-full bg-black/50 px-1 text-[9px]">{dp.length}</span>}
                 <span className="absolute right-0.5 bottom-0 left-1 flex gap-0.5 text-[11px] leading-4 drop-shadow">
-                  {de.length > 0 && <span>{de[0].emoji || '🎉'}</span>}
+                  {sp.length > 0 && <span>{sp[0].emoji}</span>}
+                  {de.length > 0 && <span>{de[0].emoji || (de[0].type === 'birthday' ? '🎂' : de[0].type === 'anniversary' ? '💍' : '🎉')}</span>}
                   {da.length > 0 && <span>{da.length > 1 ? `✨${da.length}` : '✨'}</span>}
                 </span>
               </button>
@@ -106,7 +110,7 @@ export default function CalendarPage() {
           })}
         </div>
       </div>
-      <p className="muted mt-3 text-center text-xs">Tap a day to add photos, events or wins.</p>
+      <p className="muted mt-3 text-center text-xs">Tap a day to add photos, events or wins. 🇪🇸 marks Spanish public holidays (some are regional).</p>
 
       {sel && (
         <DayPanel

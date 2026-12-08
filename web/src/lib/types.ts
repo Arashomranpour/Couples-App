@@ -36,7 +36,7 @@ export type Photo = {
   url: string;
   thumb: string;
 };
-export type EventItem = { id: string; date: string; title: string; emoji?: string; countdown?: boolean; yearly?: boolean; by: string };
+export type EventItem = { id: string; date: string; title: string; emoji?: string; countdown?: boolean; yearly?: boolean; type?: '' | 'birthday' | 'anniversary'; remind?: boolean; by: string };
 export type Ach = { id: string; date: string; title: string; emoji?: string; note?: string; by: string };
 export type Place = { id: string; title: string; lat: number; lng: number; date?: string; note?: string; emoji?: string };
 export type ListT = { id: string; name: string };

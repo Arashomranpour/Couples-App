@@ -6,6 +6,8 @@ import * as s3deploy from 'aws-cdk-lib/aws-s3-deployment';
 import * as dynamodb from 'aws-cdk-lib/aws-dynamodb';
 import * as lambda from 'aws-cdk-lib/aws-lambda';
 import * as nodejs from 'aws-cdk-lib/aws-lambda-nodejs';
+import * as events from 'aws-cdk-lib/aws-events';
+import * as targets from 'aws-cdk-lib/aws-events-targets';
 import * as cloudfront from 'aws-cdk-lib/aws-cloudfront';
 import * as origins from 'aws-cdk-lib/aws-cloudfront-origins';
 
@@ -54,6 +56,11 @@ export class OurSpaceStack extends cdk.Stack {
     table.grantReadWriteData(api);
     photos.grantReadWrite(api);
     photos.grantDelete(api);
+    // Hourly: send anniversary / birthday / Valentine reminders (each couple at ~09:00 their time).
+    new events.Rule(this, 'Reminders', {
+      schedule: events.Schedule.rate(cdk.Duration.hours(1)),
+      targets: [new targets.LambdaFunction(api, { retryAttempts: 1 })],
+    });
     const apiUrl = api.addFunctionUrl({ authType: lambda.FunctionUrlAuthType.NONE });
 
     const site = new s3.Bucket(this, 'Site', {

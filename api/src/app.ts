@@ -1,3 +1,4 @@
+import { register } from './lib/reminders';
 import { Hono } from 'hono';
 import { type Env, type App, type Ctx, pkOf, body } from './lib/http';
 import { getCookie, setCookie, deleteCookie } from 'hono/cookie';
@@ -96,6 +97,7 @@ export function buildApp(): App {
       if (isTxCancel(e)) throw new HttpError(409, 'That username is already taken');
       throw e;
     }
+    await register(coupleId);
     await saveSettings(pk, { ...(await getSettings(pk)), title: spaceName || undefined, periodOwner: '' });
     await issue(c, username, coupleId);
     return c.json({ ok: true });
@@ -159,6 +161,10 @@ export function buildApp(): App {
     if (!meta) {
       deleteCookie(c, COOKIE, { path: '/' });
       throw new HttpError(401, 'Please sign in');
+    }
+    if (!meta.reg) {
+      await register(meta.id);
+      await putItem({ ...meta, reg: true });
     }
     const s = await getSettings(pk);
     const users = await getMembers(pk);

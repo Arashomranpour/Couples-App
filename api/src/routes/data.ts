@@ -91,6 +91,8 @@ export function registerData(app: App) {
     emoji: str(b.emoji, 8),
     countdown: !!b.countdown,
     yearly: !!b.yearly,
+    type: ['birthday', 'anniversary'].includes(b.type) ? b.type : '',
+    remind: !!b.remind,
   }));
 
   crud(
