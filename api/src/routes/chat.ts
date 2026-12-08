@@ -126,4 +126,25 @@ export function registerChat(app: App) {
     await putItem({ pk, sk: `SEEN#${me}`, at: new Date().toISOString(), show });
     return c.json(await presenceFor(pk, me));
   });
+
+  // ---------- "missing you" ----------
+  app.get('/miss', async (c) => {
+    const pk = pkOf(c);
+    const me = c.get('user');
+    const other = (await getMembers(pk)).find((m) => m.username !== me);
+    const theirs = other ? await getItem(pk, `MISS#${other.username}`) : undefined;
+    return c.json({ from: theirs ? { name: other!.displayName, at: theirs.at } : null });
+  });
+  app.post('/miss', async (c) => {
+    const pk = pkOf(c);
+    const me = c.get('user');
+    const members = await getMembers(pk);
+    const other = members.find((m) => m.username !== me);
+    if (!other) throw bad('Your partner has not joined yet');
+    await hit(`miss#${me}`, 20, 3600);
+    await putItem({ pk, sk: `MISS#${me}`, at: new Date().toISOString() });
+    const name = members.find((m) => m.username === me)?.displayName ?? 'Your partner';
+    await notify(pk, other.username, { title: `${name} 💗`, body: `${name} is thinking of you`, url: '/' });
+    return c.json({ ok: true });
+  });
 }

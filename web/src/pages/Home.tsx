@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useApp } from '../lib/store';
 import { api, errMsg } from '../lib/api';
@@ -6,6 +6,46 @@ import { useLoad } from '../lib/hooks';
 import { addDays, diffDays, fmtDate, fmtShort, monthOf, nextOccurrence, ymdBetween } from '../lib/dates';
 import type { Ach, EventItem, Love, Photo } from '../lib/types';
 import { usePresence, seenText } from '../lib/presence';
+
+function MissYou() {
+  const { other } = useApp();
+  const [sent, setSent] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const from = useLoad(() => api.get<{ from: { name: string; at: string } | null }>('/miss'), []);
+  useEffect(() => {
+    const t = setInterval(() => document.visibilityState === 'visible' && from.reload(), 30000);
+    return () => clearInterval(t);
+  }, [from.reload]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (!other) return null;
+
+  async function send() {
+    setErr('');
+    setBusy(true);
+    try {
+      await api.post('/miss');
+      setSent(true);
+      setTimeout(() => setSent(false), 30000);
+    } catch (e) {
+      setErr(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  const m = from.data?.from;
+  const hours = m ? (Date.now() - Date.parse(m.at)) / 3600000 : 99;
+  const when = m ? (hours < 1 / 60 ? 'just now' : hours < 1 ? `${Math.round(hours * 60)} min ago` : hours < 24 ? `${Math.round(hours)} h ago` : '') : '';
+  return (
+    <div className="glass p-4 text-center">
+      {m && hours < 24 && <div className="mb-3 text-sm">💗 <b>{m.name}</b> is thinking of you <span className="muted">· {when}</span></div>}
+      <button className="btn w-full text-base" disabled={busy || sent} onClick={send}>
+        {sent ? `Sent to ${other.displayName} 💗` : `💗 I miss ${other.displayName}`}
+      </button>
+      {err && <div className="mt-2 text-sm text-red-300">{err}</div>}
+    </div>
+  );
+}
 
 export default function Home() {
   const { s, today, other, reload } = useApp();
@@ -54,6 +94,8 @@ export default function Home() {
   return (
     <div className="space-y-4">
       <div className="muted text-sm">Hi {s.me.displayName} 👋{seenText(presence?.other ?? null) && ` · ${other?.displayName}: ${seenText(presence?.other ?? null).replace(/^Last seen /, 'last seen ')}`}</div>
+
+      <MissYou />
 
       {s.couple.members < 2 && (
         <div className="glass p-5">
