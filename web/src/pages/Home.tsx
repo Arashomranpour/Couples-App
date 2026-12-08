@@ -5,9 +5,11 @@ import { api, errMsg } from '../lib/api';
 import { useLoad } from '../lib/hooks';
 import { addDays, diffDays, fmtDate, fmtShort, monthOf, nextOccurrence, ymdBetween } from '../lib/dates';
 import type { Ach, EventItem, Love, Photo } from '../lib/types';
+import { usePresence, seenText } from '../lib/presence';
 
 export default function Home() {
   const { s, today, other, reload } = useApp();
+  const { p: presence } = usePresence();
   const [copied, setCopied] = useState(false);
   const [err, setErr] = useState('');
   const events = useLoad(() => api.get<{ items: EventItem[] }>('/events'), []);
@@ -51,7 +53,7 @@ export default function Home() {
 
   return (
     <div className="space-y-4">
-      <div className="muted text-sm">Hi {s.me.displayName} 👋</div>
+      <div className="muted text-sm">Hi {s.me.displayName} 👋{seenText(presence?.other ?? null) && ` · ${other?.displayName}: ${seenText(presence?.other ?? null).replace(/^Last seen /, 'last seen ')}`}</div>
 
       {s.couple.members < 2 && (
         <div className="glass p-5">

@@ -4,6 +4,7 @@ import { useApp } from '../lib/store';
 import { CATS, WYR, type WyrCat } from '../lib/wyr';
 import { Empty, ErrorNote, PageHeader, Spinner } from '../components/ui';
 import Backgammon from '../components/Backgammon';
+import ResetBar, { type ResetReq } from '../components/ResetBar';
 
 export default function Games() {
   const { other } = useApp();
@@ -23,7 +24,7 @@ export default function Games() {
 
 // ---------------------------------------------------------------- tic-tac-toe
 
-type Ttt = { none?: true; board: string; x: string; o: string; turn: string; result: string; winner: string; wins: Record<string, number>; draws: number; mark: 'X' | 'O' };
+type Ttt = { none?: true; board: string; x: string; o: string; turn: string; result: string; winner: string; wins: Record<string, number>; draws: number; mark: 'X' | 'O'; reset?: ResetReq };
 
 function TicTacToe() {
   const { s, other, nameOf } = useApp();
@@ -99,6 +100,7 @@ function TicTacToe() {
           </div>
           <p className="muted mt-2 text-center text-xs">You are {play.mark === 'X' ? '✕' : '◯'} · {nameOf(play.mark === 'X' ? play.o : play.x)} is {play.mark === 'X' ? '◯' : '✕'}</p>
           {play.result && <div className="mt-4 text-center"><button className="btn" disabled={busy} onClick={() => act('/games/ttt/new')}>Play again</button></div>}
+          <div className="mt-4"><ResetBar<Ttt> game="ttt" reset={play.reset ?? null} onState={setG} /></div>
         </>
       )}
     </div>

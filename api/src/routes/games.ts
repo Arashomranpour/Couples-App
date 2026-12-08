@@ -13,14 +13,16 @@ const winnerOf = (b: string) => {
   return b.includes('-') ? '' : 'draw';
 };
 
-type Ttt = { pk: string; sk: string; board: string; x: string; o: string; turn: string; result: string; wins: Record<string, number>; draws: number; v: number };
+type Reset = { by: string; score: boolean };
+type Ttt = { reset?: Reset; pk: string; sk: string; board: string; x: string; o: string; turn: string; result: string; wins: Record<string, number>; draws: number; v: number };
 
 const SK = 'GAME#ttt';
+const TTT_SK = SK;
 
 function ttView(g: Ttt, me: string) {
   const mark = g.x === me ? 'X' : 'O';
   const winnerUser = g.result === 'X' ? g.x : g.result === 'O' ? g.o : '';
-  return { board: g.board, x: g.x, o: g.o, turn: g.turn, result: g.result, winner: winnerUser, wins: g.wins, draws: g.draws, mark };
+  return { board: g.board, x: g.x, o: g.o, turn: g.turn, result: g.result, winner: winnerUser, wins: g.wins, draws: g.draws, mark, reset: g.reset ?? null };
 }
 
 
@@ -28,7 +30,7 @@ function ttView(g: Ttt, me: string) {
 type Bg = {
   pk: string; sk: string; bg: BG; white: string; black: string; turn: string;
   dice: number[]; left: number[]; rolled: boolean; result: string;
-  wins: Record<string, number>; note: string; v: number;
+  wins: Record<string, number>; note: string; v: number; reset?: Reset;
 };
 const BG_SK = 'GAME#bg';
 const sideOf = (g: Bg, u: string) => (g.white === u ? 0 : 1);
@@ -37,7 +39,7 @@ function bgView(g: Bg, me: string) {
   const mine = g.turn === me && g.rolled && !g.result;
   const legal = mine ? legalMoves(g.bg, sideOf(g, me), g.left).map((m) => ({ from: m.from, to: m.to })) : [];
   const winner = g.result === 'white' ? g.white : g.result === 'black' ? g.black : '';
-  return { pts: g.bg.pts, bar: g.bg.bar, off: g.bg.off, white: g.white, black: g.black, turn: g.turn, dice: g.dice, left: g.left, rolled: g.rolled, result: g.result, winner, wins: g.wins, note: g.note, mark: sideOf(g, me), legal };
+  return { pts: g.bg.pts, bar: g.bg.bar, off: g.bg.off, white: g.white, black: g.black, turn: g.turn, dice: g.dice, left: g.left, rolled: g.rolled, result: g.result, winner, wins: g.wins, note: g.note, mark: sideOf(g, me), legal, reset: g.reset ?? null };
 }
 
 async function saveBg(next: Bg, prevV: number | null) {
@@ -194,6 +196,69 @@ export function registerGames(app: App) {
     }
     await saveBg(next, g.v);
     return c.json(bgView(next, me));
+  });
+
+
+  // ---------- resetting a game needs the other person's OK ----------
+  // An approved reset starts the board over. The abandoned game is never counted as a win, loss or draw.
+  // The person asking can also choose to set the score back to 0 (still only if the other approves).
+  const kinds = { ttt: TTT_SK, bg: BG_SK } as const;
+  const gameKind = (c: any) => {
+    const k = c.req.param('g') as keyof typeof kinds;
+    if (!(k in kinds)) throw new HttpError(404, 'Not found');
+    return k;
+  };
+  const freshGame = (k: 'ttt' | 'bg', g: any, score: boolean) => {
+    const base = { ...g, reset: undefined, wins: score ? {} : g.wins, v: g.v + 1 };
+    if (k === 'ttt') return { ...base, board: '---------', turn: g.x, result: '', draws: score ? 0 : g.draws };
+    return { ...base, bg: initial(), turn: g.white, dice: [], left: [], rolled: false, result: '', note: '' };
+  };
+  const viewOf = (k: 'ttt' | 'bg', g: any, me: string) => (k === 'ttt' ? ttView(g, me) : bgView(g, me));
+  const cas = async (next: any, prevV: number) => {
+    try {
+      await tx([{ Put: { TableName: T(), Item: next, ConditionExpression: '#v = :v', ExpressionAttributeNames: { '#v': 'v' }, ExpressionAttributeValues: { ':v': prevV } } }]);
+    } catch (e: any) {
+      if (e?.name === 'TransactionCanceledException') throw new HttpError(409, 'The game changed. Try again.');
+      throw e;
+    }
+  };
+  const nameOfUser = async (pk: string, u: string) => (await getMembers(pk)).find((m) => m.username === u)?.displayName ?? 'Your partner';
+
+  app.post('/games/:g/reset-request', async (c) => {
+    const k = gameKind(c);
+    const pk = pkOf(c);
+    const me = c.get('user');
+    const b = await body(c);
+    const g = (await getItem(pk, kinds[k])) as any;
+    if (!g) throw bad('No game to reset');
+    if (g.reset) throw new HttpError(409, g.reset.by === me ? 'You already asked' : 'Your partner already asked. Answer their request first.');
+    const other = g.x === me ? g.o : g.o === me ? g.x : g.white === me ? g.black : g.white;
+    const next = { ...g, reset: { by: me, score: !!b.score }, v: g.v + 1 };
+    await cas(next, g.v);
+    await notify(pk, other, { title: k === 'ttt' ? 'Tic-tac-toe' : 'Backgammon', body: `${await nameOfUser(pk, me)} would like to reset the game${b.score ? ' and the score' : ''}. Open Games to answer.`, url: '/games' });
+    return c.json(viewOf(k, next, me));
+  });
+
+  app.post('/games/:g/reset-answer', async (c) => {
+    const k = gameKind(c);
+    const pk = pkOf(c);
+    const me = c.get('user');
+    const b = await body(c);
+    const g = (await getItem(pk, kinds[k])) as any;
+    if (!g?.reset) throw bad('There is no reset request');
+    const asker = g.reset.by;
+    const label = k === 'ttt' ? 'Tic-tac-toe' : 'Backgammon';
+    if (b.cancel) {
+      if (asker !== me) throw new HttpError(403, 'Only the person who asked can cancel');
+      const next = { ...g, reset: undefined, v: g.v + 1 };
+      await cas(next, g.v);
+      return c.json(viewOf(k, next, me));
+    }
+    if (asker === me) throw new HttpError(403, 'The other person has to answer');
+    const next = b.approve ? freshGame(k, g, !!g.reset.score) : { ...g, reset: undefined, v: g.v + 1 };
+    await cas(next, g.v);
+    await notify(pk, asker, { title: label, body: `${await nameOfUser(pk, me)} ${b.approve ? 'agreed. The game was reset.' : 'said no to the reset.'}`, url: '/games' });
+    return c.json(viewOf(k, next, me));
   });
 
   // ---------- would you rather ----------

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, errMsg } from '../lib/api';
 import { useApp } from '../lib/store';
 import { ErrorNote, Spinner } from './ui';
+import ResetBar, { type ResetReq } from './ResetBar';
 
 type Target = number | 'bar' | 'off';
 type Bg = {
@@ -21,6 +22,7 @@ type Bg = {
   note: string;
   mark: 0 | 1;
   legal: { from: Target; to: Target }[];
+  reset?: ResetReq;
 };
 
 // Board geometry (an SVG that scales to any screen).
@@ -44,6 +46,7 @@ export default function Backgammon() {
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
   const [open, setOpen] = useState(false);
+  const [askReset, setAskReset] = useState(false);
   const [sel, setSel] = useState<Target | null>(null);
   const [portrait, setPortrait] = useState(window.matchMedia('(orientation: portrait)').matches);
 
@@ -123,6 +126,7 @@ export default function Backgammon() {
           <p className="muted mb-3 text-xs">Wins: you {play.wins?.[me] ?? 0} · {other.displayName} {play.wins?.[other.username] ?? 0}</p>
           <button className="btn" onClick={enter}>Open the board</button>
           {play.result && <button className="btn btn-ghost ml-2" disabled={busy} onClick={() => act('/games/bg/new')}>Play again</button>}
+          <div className="mt-4 text-left"><ResetBar<Bg> game="bg" reset={play.reset ?? null} onState={setG} /></div>
         </>
       )}
     </div>
@@ -203,8 +207,16 @@ export default function Backgammon() {
           <span className={`inline-block h-3 w-3 rounded-full border ${oppColor === 0 ? 'border-gray-400 bg-[#f6efe3]' : 'border-gray-500 bg-[#2a2030]'}`} /> {other.displayName}
           <span className="muted">· wins {play.wins?.[me] ?? 0}–{play.wins?.[other.username] ?? 0}</span>
         </div>
-        <button className="chip" onClick={leave}>✕ Close</button>
+        <div className="flex items-center gap-2">
+          {!play.reset && <button className="chip" onClick={() => setAskReset(true)}>↺ Reset</button>}
+          <button className="chip" onClick={leave}>✕ Close</button>
+        </div>
       </div>
+      {(play.reset || askReset) && (
+        <div className="absolute top-10 right-2 left-2 z-10 mx-auto max-w-xl" onClick={(e) => e.stopPropagation()}>
+          <ResetBar<Bg> game="bg" reset={play.reset ?? null} onState={(x) => { setG(x); setAskReset(false); }} compact startAsking={askReset} onClose={() => setAskReset(false)} />
+        </div>
+      )}
       {portrait && <div className="muted -mt-1 mb-1 text-center text-xs">📱↻ Turn your phone sideways for a bigger board</div>}
       <div className="relative" style={{ aspectRatio: `${W}/${H}`, width: 'min(100vw, calc((100dvh - 2.25rem) * 900 / 520))' }}>
         <svg viewBox={`0 0 ${W} ${H}`} className="absolute inset-0 h-full w-full select-none">

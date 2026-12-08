@@ -100,4 +100,30 @@ export function registerChat(app: App) {
     if (typeof b.endpoint === 'string') await removeSub(pkOf(c), c.get('user'), b.endpoint);
     return c.json({ ok: true });
   });
+
+  // ---------- last seen ----------
+  // Each person's app checks in about once a minute while it is open. Either person can hide theirs,
+  // and then neither of them sees the other's.
+  const presenceFor = async (pk: string, me: string) => {
+    const members = await getMembers(pk);
+    const other = members.find((m) => m.username !== me);
+    const mine = await getItem(pk, `SEEN#${me}`);
+    const show = mine?.show !== false;
+    if (!other) return { me: { show }, other: null };
+    const theirs = await getItem(pk, `SEEN#${other.username}`);
+    const hidden = !show || theirs?.show === false;
+    const at: string | null = hidden ? null : theirs?.at ?? null;
+    const online = !!at && Date.now() - Date.parse(at) < 90_000;
+    return { me: { show }, other: { name: other.displayName, hidden, at, online } };
+  };
+  app.get('/presence', async (c) => c.json(await presenceFor(pkOf(c), c.get('user'))));
+  app.put('/presence', async (c) => {
+    const pk = pkOf(c);
+    const me = c.get('user');
+    const b = await body(c);
+    const cur = await getItem(pk, `SEEN#${me}`);
+    const show = 'show' in b ? !!b.show : cur?.show !== false;
+    await putItem({ pk, sk: `SEEN#${me}`, at: new Date().toISOString(), show });
+    return c.json(await presenceFor(pk, me));
+  });
 }

@@ -3,9 +3,11 @@ import { api } from '../lib/api';
 import { NavLink, useLocation } from 'react-router-dom';
 import { useApp } from '../lib/store';
 import { navItems } from './nav';
+import { usePresence, seenText } from '../lib/presence';
 
 export default function Layout({ children }: { children: ReactNode }) {
-  const { s } = useApp();
+  const { s, other } = useApp();
+  const { p: presence } = usePresence();
   const { pathname } = useLocation();
   const { main, more } = navItems(s);
 
@@ -42,6 +44,7 @@ export default function Layout({ children }: { children: ReactNode }) {
         <div className="px-3 pt-2 pb-4">
           <div className="text-xl font-bold">{s.title} 💗</div>
           <div className="muted text-xs">{s.users.map((u) => u.displayName).join(' & ')}</div>
+          {other && seenText(presence?.other ?? null) && <div className="muted mt-1 text-[11px]">{other.displayName}: {seenText(presence?.other ?? null).replace(/^Last seen /, 'last seen ')}</div>}
         </div>
         <nav className="flex flex-col gap-1 overflow-y-auto">
           {[...main, ...more].map((n) => (

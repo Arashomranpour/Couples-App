@@ -21,6 +21,7 @@ import Games from './pages/Games';
 import SettingsPage from './pages/SettingsPage';
 import More from './pages/More';
 import { Privacy, Terms } from './pages/Legal';
+import { PresenceProvider } from './lib/presence';
 
 type State = 'loading' | 'out' | 'in' | 'error';
 
@@ -90,6 +91,7 @@ export default function App() {
 
   return (
     <AppContext.Provider value={ctx}>
+      <PresenceProvider>
       <Layout>
         <Routes>
           <Route path="/privacy" element={<Privacy />} />
@@ -110,6 +112,7 @@ export default function App() {
           <Route path="*" element={<Home />} />
         </Routes>
       </Layout>
+      </PresenceProvider>
     </AppContext.Provider>
   );
 }

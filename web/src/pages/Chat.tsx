@@ -4,6 +4,7 @@ import { useApp } from '../lib/store';
 import { ymd } from '../lib/dates';
 import { ErrorNote, PageHeader, Spinner } from '../components/ui';
 import NotifyToggle from '../components/NotifyToggle';
+import { usePresence, seenText } from '../lib/presence';
 
 type Msg = {
   id: string;
@@ -29,6 +30,7 @@ const dayLabel = (iso: string, today: string) => {
 
 export default function Chat() {
   const { s, other, nameOf, today } = useApp();
+  const { p: presence } = usePresence();
   const [data, setData] = useState<Res | null>(null);
   const [err, setErr] = useState('');
   const [text, setText] = useState('');
@@ -121,7 +123,7 @@ export default function Chat() {
 
   return (
     <>
-      <PageHeader title={other.displayName} sub="Just the two of you" />
+      <PageHeader title={other.displayName} sub={seenText(presence?.other ?? null) || 'Just the two of you'} />
       <NotifyToggle compact />
       <ErrorNote msg={err} />
       <div

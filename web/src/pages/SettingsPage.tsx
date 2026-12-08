@@ -8,6 +8,7 @@ import { fmtDate } from '../lib/dates';
 import type { Theme } from '../lib/types';
 import { ErrorNote, PageHeader, Toggle } from '../components/ui';
 import NotifyToggle from '../components/NotifyToggle';
+import { usePresence } from '../lib/presence';
 
 export default function SettingsPage() {
   const { s, reload, logout } = useApp();
@@ -204,6 +205,7 @@ function ThemeEditor({ onError, onSaved }: { onError: (m: string) => void; onSav
 
 function Privacy({ run }: { run: (fn: () => Promise<unknown>, ok?: string) => Promise<void> }) {
   const { s } = useApp();
+  const { p: presence, setShow } = usePresence();
   const owner = s.periodOwner;
   const mine = !owner || owner === s.me.username;
   return (
@@ -218,6 +220,14 @@ function Privacy({ run }: { run: (fn: () => Promise<unknown>, ok?: string) => Pr
       </select>
       {owner && mine && <Toggle on={s.periodShared} onChange={(v) => run(() => api.put('/settings', { periodShared: v }))} label="Share with my partner" hint="Off keeps it fully private to you." />}
       {owner && !mine && <p className="muted mt-2 text-sm">Only the owner can change this.</p>}
+
+      <div className="mt-4 text-sm font-semibold">Last seen</div>
+      <Toggle
+        on={presence?.me.show ?? true}
+        label="Show when I was last online"
+        hint="Your partner sees it, and you see theirs. If you turn it off, neither of you sees it."
+        onChange={(v) => run(() => setShow(v))}
+      />
 
       <div className="mt-4 text-sm font-semibold">Intimacy section (18+)</div>
       <Toggle
