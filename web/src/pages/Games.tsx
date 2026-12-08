@@ -3,18 +3,20 @@ import { api, errMsg } from '../lib/api';
 import { useApp } from '../lib/store';
 import { CATS, WYR, type WyrCat } from '../lib/wyr';
 import { Empty, ErrorNote, PageHeader, Spinner } from '../components/ui';
+import Backgammon from '../components/Backgammon';
 
 export default function Games() {
   const { other } = useApp();
-  const [tab, setTab] = useState<'ttt' | 'wyr'>('wyr');
+  const [tab, setTab] = useState<'ttt' | 'wyr' | 'bg'>('wyr');
   return (
     <>
       <PageHeader title="Games" sub="Just the two of you" />
       <div className="mb-3 flex gap-2">
         <button className={`chip ${tab === 'wyr' ? 'on' : ''}`} onClick={() => setTab('wyr')}>🤔 Would you rather</button>
         <button className={`chip ${tab === 'ttt' ? 'on' : ''}`} onClick={() => setTab('ttt')}>⭕ Tic-tac-toe</button>
+        <button className={`chip ${tab === 'bg' ? 'on' : ''}`} onClick={() => setTab('bg')}>🎲 Backgammon</button>
       </div>
-      {!other ? <Empty emoji="🎮" text="Games are for two. Once your partner joins, you can play here." /> : tab === 'ttt' ? <TicTacToe /> : <WouldYouRather />}
+      {!other ? <Empty emoji="🎮" text="Games are for two. Once your partner joins, you can play here." /> : tab === 'ttt' ? <TicTacToe /> : tab === 'bg' ? <Backgammon /> : <WouldYouRather />}
     </>
   );
 }

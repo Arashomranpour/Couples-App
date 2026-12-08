@@ -4,6 +4,8 @@ import { getItem, putItem, query, tx, T } from '../lib/db';
 import { getMembers } from '../lib/settings';
 import { notify } from '../lib/push';
 import { WYR_COUNT } from '../lib/limits';
+import { randomInt } from 'node:crypto';
+import { initial, legalMoves, apply, findMove, rollDice, type BG } from '../lib/backgammon';
 
 const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
 const winnerOf = (b: string) => {
@@ -19,6 +21,43 @@ function ttView(g: Ttt, me: string) {
   const mark = g.x === me ? 'X' : 'O';
   const winnerUser = g.result === 'X' ? g.x : g.result === 'O' ? g.o : '';
   return { board: g.board, x: g.x, o: g.o, turn: g.turn, result: g.result, winner: winnerUser, wins: g.wins, draws: g.draws, mark };
+}
+
+
+// ---------- backgammon ----------
+type Bg = {
+  pk: string; sk: string; bg: BG; white: string; black: string; turn: string;
+  dice: number[]; left: number[]; rolled: boolean; result: string;
+  wins: Record<string, number>; note: string; v: number;
+};
+const BG_SK = 'GAME#bg';
+const sideOf = (g: Bg, u: string) => (g.white === u ? 0 : 1);
+
+function bgView(g: Bg, me: string) {
+  const mine = g.turn === me && g.rolled && !g.result;
+  const legal = mine ? legalMoves(g.bg, sideOf(g, me), g.left).map((m) => ({ from: m.from, to: m.to })) : [];
+  const winner = g.result === 'white' ? g.white : g.result === 'black' ? g.black : '';
+  return { pts: g.bg.pts, bar: g.bg.bar, off: g.bg.off, white: g.white, black: g.black, turn: g.turn, dice: g.dice, left: g.left, rolled: g.rolled, result: g.result, winner, wins: g.wins, note: g.note, mark: sideOf(g, me), legal };
+}
+
+async function saveBg(next: Bg, prevV: number | null) {
+  try {
+    await tx([{ Put: { TableName: T(), Item: next, ...(prevV === null ? {} : { ConditionExpression: '#v = :v', ExpressionAttributeNames: { '#v': 'v' }, ExpressionAttributeValues: { ':v': prevV } }) } }]);
+  } catch (e: any) {
+    if (e?.name === 'TransactionCanceledException') throw new HttpError(409, 'The board changed. Try again.');
+    throw e;
+  }
+}
+
+/** Pass the turn to the other player and let them know. */
+async function passTurn(g: Bg, pk: string, from: string, why: string) {
+  const members = await getMembers(pk);
+  const to = from === g.white ? g.black : g.white;
+  g.turn = to;
+  g.rolled = false;
+  g.left = [];
+  const name = members.find((m) => m.username === from)?.displayName ?? 'Your partner';
+  await notify(pk, to, { title: 'Backgammon', body: why || `${name} played. Your turn!`, url: '/games' });
 }
 
 export function registerGames(app: App) {
@@ -80,6 +119,81 @@ export function registerGames(app: App) {
       url: '/games',
     });
     return c.json(ttView(next, me));
+  });
+
+
+  app.get('/games/bg', async (c) => {
+    const g = (await getItem(pkOf(c), BG_SK)) as Bg | undefined;
+    return c.json(g ? bgView(g, c.get('user')) : { none: true });
+  });
+
+  app.post('/games/bg/new', async (c) => {
+    const pk = pkOf(c);
+    const me = c.get('user');
+    const other = (await getMembers(pk)).find((m) => m.username !== me);
+    if (!other) throw bad('Your partner has not joined yet');
+    const old = (await getItem(pk, BG_SK)) as Bg | undefined;
+    if (old && !old.result) throw bad('Finish the current game first');
+    const first = old ? (old.white === me ? other.username : me) : me;
+    const second = first === me ? other.username : me;
+    const g: Bg = { pk, sk: BG_SK, bg: initial(), white: first, black: second, turn: first, dice: [], left: [], rolled: false, result: '', wins: old?.wins ?? {}, note: '', v: (old?.v ?? 0) + 1 };
+    await putItem(g);
+    if (first !== me) await notify(pk, first, { title: 'Backgammon', body: 'A new game is waiting. You go first!', url: '/games' });
+    return c.json(bgView(g, me));
+  });
+
+  // Roll the dice (instantly). If nothing can be played the turn passes by itself.
+  app.post('/games/bg/roll', async (c) => {
+    const pk = pkOf(c);
+    const me = c.get('user');
+    const g = (await getItem(pk, BG_SK)) as Bg | undefined;
+    if (!g) throw bad('No game yet');
+    if (g.result) throw bad('This game is over');
+    if (g.turn !== me) throw new HttpError(409, 'Not your turn');
+    if (g.rolled) throw new HttpError(409, 'You already rolled');
+    const prev = g.v;
+    const r = rollDice(() => randomInt(1, 7));
+    const next: Bg = { ...g, dice: r.dice, left: r.left, rolled: true, note: '', v: g.v + 1 };
+    const members = await getMembers(pk);
+    const name = members.find((m) => m.username === me)?.displayName ?? 'Your partner';
+    if (legalMoves(next.bg, sideOf(next, me), next.left).length === 0) {
+      next.note = `${name} rolled ${r.dice.slice(0, 2).join(' and ')} and had no moves.`;
+      await passTurn(next, pk, me, `${name} could not move. Your turn!`);
+    }
+    await saveBg(next, prev);
+    return c.json(bgView(next, me));
+  });
+
+  app.post('/games/bg/move', async (c) => {
+    const pk = pkOf(c);
+    const me = c.get('user');
+    const b = await body(c);
+    const from = b.from === 'bar' ? 'bar' : Number(b.from);
+    const to = b.to === 'off' ? 'off' : Number(b.to);
+    if ((from !== 'bar' && !(Number.isInteger(from) && from >= 0 && from < 24)) || (to !== 'off' && !(Number.isInteger(to) && to >= 0 && to < 24))) throw bad('Bad move');
+    const g = (await getItem(pk, BG_SK)) as Bg | undefined;
+    if (!g) throw bad('No game yet');
+    if (g.result) throw bad('This game is over');
+    if (g.turn !== me || !g.rolled) throw new HttpError(409, 'Roll first, on your turn');
+    const side = sideOf(g, me);
+    const m = findMove(legalMoves(g.bg, side, g.left), from, to);
+    if (!m) throw new HttpError(409, 'That move is not allowed');
+    const i = g.left.indexOf(m.die);
+    const next: Bg = { ...g, bg: apply(g.bg, side, m), left: [...g.left.slice(0, i), ...g.left.slice(i + 1)], note: '', v: g.v + 1 };
+    if (next.bg.off[side] === 15) {
+      next.result = side === 0 ? 'white' : 'black';
+      next.wins = { ...g.wins, [me]: (g.wins?.[me] ?? 0) + 1 };
+      next.turn = '';
+      next.rolled = false;
+      next.left = [];
+      const other = me === g.white ? g.black : g.white;
+      const members = await getMembers(pk);
+      await notify(pk, other, { title: 'Backgammon', body: `${members.find((x) => x.username === me)?.displayName ?? 'Your partner'} won the game.`, url: '/games' });
+    } else if (next.left.length === 0 || legalMoves(next.bg, side, next.left).length === 0) {
+      await passTurn(next, pk, me, '');
+    }
+    await saveBg(next, g.v);
+    return c.json(bgView(next, me));
   });
 
   // ---------- would you rather ----------
