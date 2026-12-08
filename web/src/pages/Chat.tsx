@@ -150,8 +150,15 @@ export default function Chat() {
   const lastMine = [...items].reverse().find((m) => m.from === s.me.username && !m.deleted);
   const nameFor = (u: string) => (u === s.me.username ? 'You' : nameOf(u));
 
+  // The chat fills the screen and never scrolls as a page: only the message list scrolls, so a background
+  // photo behind it stays perfectly still.
+  const bgStyle = bg
+    ? { backgroundImage: `linear-gradient(rgba(0,0,0,.4), rgba(0,0,0,.4)), url(${bg})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat' }
+    : undefined;
+
   return (
-    <>
+    <div className="fixed inset-x-0 top-0 bottom-0 z-20 md:left-60" style={bgStyle}>
+      <div className="safe-t mx-auto flex h-full min-h-0 w-full max-w-3xl flex-col px-4 pt-5 pb-[calc(5.5rem+env(safe-area-inset-bottom))] md:pb-4">
       <input ref={fileRef} type="file" accept="image/*" hidden onChange={(e) => pickBg(e.target.files?.[0])} />
       <PageHeader
         title={other.displayName}
@@ -171,8 +178,7 @@ export default function Chat() {
           const el = e.currentTarget;
           stick.current = el.scrollHeight - el.scrollTop - el.clientHeight < 80;
         }}
-        className="glass relative mb-3 h-[calc(100dvh-21rem)] min-h-64 overflow-y-auto p-3 md:h-[calc(100dvh-18rem)]"
-        style={bg ? { backgroundImage: `linear-gradient(rgba(0,0,0,.35), rgba(0,0,0,.35)), url(${bg})`, backgroundSize: 'cover', backgroundPosition: 'center', backgroundRepeat: 'no-repeat', backgroundAttachment: 'scroll' } : undefined}
+        className={`relative mb-3 min-h-0 flex-1 overflow-y-auto overscroll-contain rounded-2xl p-3 ${bg ? '' : 'glass'}`}
       >
         {items.length === 0 && <div className="muted grid h-full place-items-center text-center text-sm">Say hi to {other.displayName} 💗</div>}
         {items.map((m, i) => {
@@ -267,6 +273,7 @@ export default function Chat() {
         />
         <button className="btn" disabled={!text.trim() || busy}>Send</button>
       </form>
-    </>
+      </div>
+    </div>
   );
 }
