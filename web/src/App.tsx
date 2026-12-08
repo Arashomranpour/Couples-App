@@ -17,6 +17,7 @@ import Cycle from './pages/Cycle';
 import Recap from './pages/Recap';
 import Intimacy from './pages/Intimacy';
 import Chat from './pages/Chat';
+import Games from './pages/Games';
 import SettingsPage from './pages/SettingsPage';
 import More from './pages/More';
 import { Privacy, Terms } from './pages/Legal';
@@ -95,6 +96,7 @@ export default function App() {
           <Route path="/terms" element={<Terms />} />
           <Route path="/" element={<Home />} />
           <Route path="/chat" element={<Chat />} />
+          <Route path="/games" element={<Games />} />
           <Route path="/calendar" element={<CalendarPage />} />
           <Route path="/album" element={<Album />} />
           <Route path="/lists" element={<Lists />} />

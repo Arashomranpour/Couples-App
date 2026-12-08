@@ -11,6 +11,7 @@ import { STORAGE_LIMIT_BYTES, TERMS_VERSION } from './lib/limits';
 import { registerMedia } from './routes/media';
 import { registerData } from './routes/data';
 import { registerChat } from './routes/chat';
+import { registerGames } from './routes/games';
 
 const COOKIE = 'os_session';
 const TRIAL_DAYS = 14;
@@ -235,5 +236,6 @@ export function buildApp(): App {
   registerMedia(app);
   registerData(app);
   registerChat(app);
+  registerGames(app);
   return app;
 }

@@ -10,6 +10,7 @@ export function navItems(s: Settings): { main: NavItem[]; more: NavItem[] } {
     { to: '/album', label: 'Album', emoji: '🖼️' },
   ];
   const more: NavItem[] = [
+    { to: '/games', label: 'Games', emoji: '🎮' },
     { to: '/lists', label: 'Lists', emoji: '✅' },
     { to: '/map', label: 'Places', emoji: '🗺️' },
     { to: '/letters', label: 'Love notes', emoji: '💌' },

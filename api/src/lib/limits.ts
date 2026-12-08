@@ -6,3 +6,4 @@ export const MAX_PHOTOS_PER_PRESIGN = 10;
 /** Upload requests allowed per couple per day, to stop runaway scripts. */
 export const DAILY_UPLOADS = 600;
 export const TERMS_VERSION = '2026-12-08';
+export const WYR_COUNT = 500;
