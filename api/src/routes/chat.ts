@@ -1,0 +1,103 @@
+import { type App, body, pkOf } from '../lib/http';
+import { HttpError, bad, rid, str, strip } from '../lib/util';
+import { getItem, putItem, query } from '../lib/db';
+import { getMembers } from '../lib/settings';
+import { hit } from '../lib/auth';
+import { vapid, saveSub, removeSub, hasSub, notify } from '../lib/push';
+
+const PAGE = 80;
+// Sortable by time: 9 base-36 digits of the millisecond clock, then 3 random bytes.
+const newId = () => Date.now().toString(36).padStart(9, '0') + rid(3);
+const ID_RE = /^[0-9a-z]{9}[0-9a-f]{6}$/;
+
+const view = (m: any) =>
+  m.deleted ? { id: m.id, from: m.from, createdAt: m.createdAt, deleted: true } : strip(m);
+
+export function registerChat(app: App) {
+  app.get('/chat', async (c) => {
+    const pk = pkOf(c);
+    const me = c.get('user');
+    const before = c.req.query('before');
+    const r = await query(pk, {
+      ...(before && ID_RE.test(before) ? { from: 'MSG#', to: `MSG#${before}` } : { prefix: 'MSG#' }),
+      limit: PAGE + 1,
+      forward: false,
+    });
+    const rows = r.items.filter((i) => !before || i.id !== before);
+    const more = rows.length > PAGE;
+    const items = rows.slice(0, PAGE).reverse().map(view);
+    const other = (await getMembers(pk)).find((m) => m.username !== me);
+    const partnerRead = other ? (await getItem(pk, `READ#${other.username}`))?.at ?? '' : '';
+    return c.json({ items, more, partnerRead });
+  });
+
+  // How many messages from my partner I have not seen yet (for the badge).
+  app.get('/chat/status', async (c) => {
+    const pk = pkOf(c);
+    const me = c.get('user');
+    const read = (await getItem(pk, `READ#${me}`))?.at ?? '';
+    const r = await query(pk, { from: `MSG#${read}0`, to: 'MSG#~', limit: 100 });
+    const unread = r.items.filter((i) => i.from !== me && !i.deleted).length;
+    return c.json({ unread });
+  });
+
+  app.put('/chat/read', async (c) => {
+    const b = await body(c);
+    if (!ID_RE.test(String(b.at))) throw bad('Bad id');
+    await putItem({ pk: pkOf(c), sk: `READ#${c.get('user')}`, at: b.at });
+    return c.json({ ok: true });
+  });
+
+  app.post('/chat', async (c) => {
+    const pk = pkOf(c);
+    const me = c.get('user');
+    const b = await body(c);
+    const text = str(b.text, 1000);
+    if (!text) throw bad('Write something first');
+    await hit(`chat#${me}`, 60, 60);
+
+    let reply: { id: string; from: string; text: string } | undefined;
+    if (b.replyTo) {
+      if (!ID_RE.test(String(b.replyTo))) throw bad('Bad reply');
+      const orig = await getItem(pk, `MSG#${b.replyTo}`);
+      if (orig && !orig.deleted) reply = { id: orig.id, from: orig.from, text: String(orig.text).slice(0, 100) };
+    }
+    const id = newId();
+    const msg = { pk, sk: `MSG#${id}`, id, from: me, text, reply, createdAt: new Date().toISOString() };
+    await putItem(msg);
+
+    const members = await getMembers(pk);
+    const other = members.find((m) => m.username !== me);
+    const mine = members.find((m) => m.username === me);
+    if (other) await notify(pk, other.username, { title: mine?.displayName ?? 'Our Space', body: text.length > 120 ? text.slice(0, 117) + '…' : text, url: '/chat' });
+    return c.json(view(msg));
+  });
+
+  // Delete my own message (it stays in the thread as "message deleted").
+  app.delete('/chat/:id', async (c) => {
+    const id = c.req.param('id');
+    if (!ID_RE.test(id)) throw bad('Bad id');
+    const pk = pkOf(c);
+    const m = await getItem(pk, `MSG#${id}`);
+    if (!m) throw new HttpError(404, 'Not found');
+    if (m.from !== c.get('user')) throw new HttpError(403, 'You can only delete your own messages');
+    await putItem({ pk, sk: m.sk, id: m.id, from: m.from, createdAt: m.createdAt, deleted: true });
+    return c.json({ ok: true });
+  });
+
+  // ---------- push notifications ----------
+  app.get('/push/key', async (c) => {
+    const k = await vapid();
+    return c.json({ key: k.pub, subscribed: await hasSub(pkOf(c), c.get('user')) });
+  });
+  app.put('/push/sub', async (c) => {
+    const b = await body(c);
+    if (!(await saveSub(pkOf(c), c.get('user'), b))) throw bad('Could not turn on notifications on this device');
+    return c.json({ ok: true });
+  });
+  app.post('/push/unsub', async (c) => {
+    const b = await body(c);
+    if (typeof b.endpoint === 'string') await removeSub(pkOf(c), c.get('user'), b.endpoint);
+    return c.json({ ok: true });
+  });
+}

@@ -10,6 +10,7 @@ import { issueChallenge, requireHuman } from './lib/guard';
 import { STORAGE_LIMIT_BYTES, TERMS_VERSION } from './lib/limits';
 import { registerMedia } from './routes/media';
 import { registerData } from './routes/data';
+import { registerChat } from './routes/chat';
 
 const COOKIE = 'os_session';
 const TRIAL_DAYS = 14;
@@ -233,5 +234,6 @@ export function buildApp(): App {
 
   registerMedia(app);
   registerData(app);
+  registerChat(app);
   return app;
 }

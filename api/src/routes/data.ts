@@ -210,7 +210,8 @@ export function registerData(app: App) {
     const today = todayIn(s.timezone);
     const r = await query(pk, { prefix: 'LOVE#', all: true, forward: false });
     const me = c.get('user');
-    const items = r.items.filter((i) => i.from === me || i.to === me).map((i) => loveView(i, me, today));
+    // A note that vanishes after being read is gone for the person it was written to.
+    const items = r.items.filter((i) => (i.from === me) || (i.to === me && !i.vanished)).map((i) => loveView(i, me, today));
     return c.json({ items });
   });
   app.post('/love', async (c) => {
@@ -223,7 +224,7 @@ export function registerData(app: App) {
     const unlockDate = isDate(b.unlockDate) ? b.unlockDate : undefined;
     const openWhen = str(b.openWhen, 80) || undefined;
     const id = rid(5);
-    const item = { pk: pkOf(c), sk: `LOVE#${id}`, id, from: c.get('user'), to: other.username, title, body: text, unlockDate: openWhen ? undefined : unlockDate, openWhen, createdAt: now() };
+    const item = { pk: pkOf(c), sk: `LOVE#${id}`, id, from: c.get('user'), to: other.username, title, body: text, unlockDate: openWhen ? undefined : unlockDate, openWhen, vanish: b.vanish !== false, createdAt: now() };
     await putItem(item);
     return c.json({ id });
   });
@@ -236,9 +237,15 @@ export function registerData(app: App) {
     if (!it || it.to !== me) throw new HttpError(404, 'Not found');
     const today = todayIn((await getSettings(pk)).timezone);
     if (!it.openWhen && it.unlockDate && it.unlockDate > today) throw new HttpError(403, `Not yet — it opens on ${it.unlockDate}`);
+    if (it.vanished) throw new HttpError(410, 'This note was read and has disappeared');
     const next = it.openedAt ? it : { ...it, openedAt: now() };
-    if (!it.openedAt) await putItem(next);
-    return c.json(loveView(next, me, today));
+    const out = loveView(next, me, today);
+    if (it.vanish) {
+      // Read once, then gone: keep only a receipt for the sender (no text).
+      const { body: _gone, ...receipt } = next;
+      await putItem({ ...receipt, vanished: true } as any);
+    } else if (!it.openedAt) await putItem(next);
+    return c.json(out);
   });
   app.delete('/love/:id', async (c) => {
     const id = c.req.param('id');

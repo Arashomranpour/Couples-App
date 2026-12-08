@@ -7,6 +7,7 @@ import { uploadBackground } from '../lib/image';
 import { fmtDate } from '../lib/dates';
 import type { Theme } from '../lib/types';
 import { ErrorNote, PageHeader, Toggle } from '../components/ui';
+import NotifyToggle from '../components/NotifyToggle';
 
 export default function SettingsPage() {
   const { s, reload, logout } = useApp();
@@ -36,6 +37,10 @@ export default function SettingsPage() {
       <div className="space-y-4">
         <Us />
         <ThemeEditor onError={setErr} onSaved={() => flash('Look saved ✓')} />
+        <div className="glass p-4">
+          <div className="h2 mb-1">Notifications</div>
+          <NotifyToggle />
+        </div>
         <Privacy run={run} />
         <Invite run={run} />
         <Account onError={setErr} flash={flash} />

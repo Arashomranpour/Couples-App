@@ -21,6 +21,7 @@ export default function Letters() {
 
   async function open(l: Love) {
     setErr('');
+    if (l.vanish && !confirm('This note disappears once you have read it, and cannot be opened again. Read it now?')) return;
     try {
       const full = await api.post<Love>(`/love/${l.id}/open`);
       setReading(full);
@@ -54,12 +55,13 @@ export default function Letters() {
                   {l.mine ? `to ${nameOf(l.to)}` : `from ${nameOf(l.from)}`}
                   {l.openWhen && ` · open when ${l.openWhen}`}
                   {!l.openWhen && l.unlockDate && ` · ${l.unlockDate > today ? `opens ${fmtDate(l.unlockDate)}` : `opened ${fmtDate(l.unlockDate)}`}`}
-                  {l.mine && l.openedAt && ' · read ✓'}
+                  {l.mine && l.openedAt && (l.vanished ? ' · read ✓ and disappeared' : ' · read ✓')}
+                  {!l.mine && l.vanish && ' · disappears after reading'}
                 </div>
               </div>
               {l.mine ? (
                 <div className="flex gap-1">
-                  <button className="btn btn-ghost btn-sm" onClick={() => setReading(l)}>View</button>
+                  {!l.vanished && <button className="btn btn-ghost btn-sm" onClick={() => setReading(l)}>View</button>}
                   <button className="btn btn-ghost btn-sm" onClick={async () => { if (confirm('Delete this note?')) { await api.del(`/love/${l.id}`).catch((e) => setErr(errMsg(e))); reload(); } }}>🗑</button>
                 </div>
               ) : l.locked && !l.openWhen ? (
@@ -76,6 +78,7 @@ export default function Letters() {
         <Modal title={reading.title} onClose={() => setReading(null)}>
           <div className="muted mb-3 text-xs">{reading.mine ? `to ${nameOf(reading.to)}` : `from ${nameOf(reading.from)}`}</div>
           <div className="whitespace-pre-wrap text-lg leading-relaxed">{reading.body}</div>
+          {reading.vanish && !reading.mine && <p className="muted mt-4 text-xs">✨ This note will be gone when you close it.</p>}
         </Modal>
       )}
       {writing && <Write onClose={() => setWriting(false)} onSent={() => { setWriting(false); setTab('out'); reload(); }} />}
@@ -90,6 +93,7 @@ function Write({ onClose, onSent }: { onClose: () => void; onSent: () => void })
   const [when, setWhen] = useState<'now' | 'date' | 'open'>('now');
   const [date, setDate] = useState('');
   const [openWhen, setOpenWhen] = useState('');
+  const [vanish, setVanish] = useState(true);
   const [err, setErr] = useState('');
   const [busy, setBusy] = useState(false);
 
@@ -97,7 +101,7 @@ function Write({ onClose, onSent }: { onClose: () => void; onSent: () => void })
     setErr('');
     setBusy(true);
     try {
-      await api.post('/love', { title, body: text, unlockDate: when === 'date' ? date : undefined, openWhen: when === 'open' ? openWhen : undefined });
+      await api.post('/love', { title, body: text, unlockDate: when === 'date' ? date : undefined, openWhen: when === 'open' ? openWhen : undefined, vanish });
       onSent();
     } catch (e) {
       setErr(errMsg(e));
@@ -129,6 +133,10 @@ function Write({ onClose, onSent }: { onClose: () => void; onSent: () => void })
           <p className="muted mt-1 text-xs">It stays sealed until they decide the moment has come.</p>
         </div>
       )}
+      <label className="mt-4 flex items-start gap-2 text-sm">
+        <input type="checkbox" className="mt-1" checked={vanish} onChange={(e) => setVanish(e.target.checked)} />
+        <span>Disappear after they read it. They can read it once, then it is gone for good.</span>
+      </label>
       <button className="btn mt-4 w-full" disabled={!ok || busy} onClick={send}>{busy ? 'Sending…' : 'Send with love 💌'}</button>
     </Modal>
   );

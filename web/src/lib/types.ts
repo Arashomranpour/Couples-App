@@ -49,6 +49,8 @@ export type Love = {
   unlockDate?: string;
   openWhen?: string;
   openedAt?: string;
+  vanish?: boolean;
+  vanished?: boolean;
   createdAt: string;
   locked: boolean;
   mine: boolean;

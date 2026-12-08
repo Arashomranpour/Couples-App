@@ -24,7 +24,8 @@ export default function Cycle() {
   };
 
   if (loading) return <Spinner />;
-  if (loadErr) return <Empty emoji="🔒" text={loadErr === 'This is private' ? 'This part is private.' : loadErr} />;
+  if (loadErr === 'This is private') return <AskToShare />;
+  if (loadErr) return <Empty emoji="🔒" text={loadErr} />;
   if (!data) return null;
 
   // Nobody has claimed the tracker yet: let one of the two take it.
@@ -119,6 +120,34 @@ export default function Cycle() {
         </div>
       )}
       <p className="muted mt-4 text-center text-xs">Predictions are estimates from past cycles, not medical advice.</p>
+    </>
+  );
+}
+
+function AskToShare() {
+  const { s, other } = useApp();
+  const [sent, setSent] = useState(false);
+  const [err, setErr] = useState('');
+  const owner = s.users.find((u) => u.username === s.periodOwner);
+  async function ask() {
+    setErr('');
+    try {
+      await api.post('/chat', { text: '💗 Would you like to share your cycle with me? You can switch it on in Settings → Privacy. Totally up to you.' });
+      setSent(true);
+    } catch (e) {
+      setErr(errMsg(e));
+    }
+  }
+  return (
+    <>
+      <PageHeader title="Cycle" />
+      <div className="glass p-5 text-center">
+        <div className="mb-2 text-4xl">🔒</div>
+        <p className="mb-1">{owner?.displayName ?? other?.displayName ?? 'Your partner'} keeps this private for now.</p>
+        <p className="muted mb-4 text-sm">It is their choice. They can share it with you any time in Settings → Privacy. You can send a kind request.</p>
+        <ErrorNote msg={err} />
+        {sent ? <p className="text-sm">Request sent in your chat 💗</p> : <button className="btn" onClick={ask}>Ask {owner?.displayName ?? 'them'} to share</button>}
+      </div>
     </>
   );
 }
