@@ -4,6 +4,25 @@ A private PWA for couples: days together, calendar with photos, lists, places ma
 cycle tracker, monthly recap, an optional 18+ intimacy guide, and fully custom themes.
 Every couple gets its own private space (multi-tenant), created by sign-up and an invite code.
 
+## Screenshots
+
+Demo data, phone size. The home screen shows one greeting button that changes with the time of day.
+
+| Home, morning | Home, night | Chat |
+| :-: | :-: | :-: |
+| <img src="docs/screenshots/home-morning.png" width="240" alt="Home screen in the morning with the Good morning button"> | <img src="docs/screenshots/home-night.png" width="240" alt="Home screen at night with the Good night button"> | <img src="docs/screenshots/chat.png" width="240" alt="Chat"> |
+
+## Home screen buttons
+
+- **💗 I miss you**: sends your partner a push notification ("thinking of you"). Up to 20 an hour.
+- **☀️ Good morning / 🌙 Good night**: one button that follows the hour on your device.
+  - 05:00 to 11:59 it says Good morning, 20:00 to 04:59 it says Good night, and in the afternoon it is hidden.
+  - Each person can send **one good morning and one good night per day**. After sending, the button stays on
+    "sent ✓" until the period changes. The server enforces this (`POST /greet`, `GET /greet?day=YYYY-MM-DD`).
+  - Hours after midnight still count as the evening before, so a 1 am good night is not a second one.
+  - The partner gets a short push: "Good morning ☀️" or "Good night 🌙".
+- Chat notifications are not shown while that device already has the chat page open (`web/public/push-sw.js`).
+
 ## Layout
 
 | Folder   | What                                                              |
@@ -36,7 +55,7 @@ npm run dev:web      # http://localhost:5173 (proxies /api)
 
 - `USER#<username>` / `PROFILE`: login (scrypt hash) and its couple id
 - `C#<coupleId>` / `META`, `SETTINGS`, `MEMBER#..`, `EVENT#..`, `PHOTO#<date>#..`, `ACH#<date>#..`,
-  `PLACE#..`, `LIST#..`, `NOTE#..`, `PERIOD#<date>`, `LOVE#..`, `INTI#..`
+  `PLACE#..`, `LIST#..`, `NOTE#..`, `PERIOD#<date>`, `LOVE#..`, `INTI#..`, `MISS#<user>`, `GREET#<user>#<day>#<morning|night>`
 - Photos live in S3 under `c/<coupleId>/...` and are only served through the authenticated API.
 
 ## Before selling
