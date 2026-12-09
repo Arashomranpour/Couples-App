@@ -149,19 +149,36 @@ export function registerChat(app: App) {
   });
 
   // ---------- good morning / good night ----------
+  // Each person can send one good morning and one good night per day (day = their local date,
+  // night hours after midnight still count for the evening before).
+  const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const dayOk = (d: string) => DAY_RE.test(d) && Math.abs(Date.parse(d) - Date.now()) < 3 * 86400000;
+  app.get('/greet', async (c) => {
+    const day = String(c.req.query('day') ?? '');
+    if (!dayOk(day)) throw bad('Bad day');
+    const pk = pkOf(c);
+    const me = c.get('user');
+    const [morning, night] = await Promise.all([getItem(pk, `GREET#${me}#${day}#morning`), getItem(pk, `GREET#${me}#${day}#night`)]);
+    return c.json({ morning: !!morning, night: !!night });
+  });
   app.post('/greet', async (c) => {
     const pk = pkOf(c);
     const me = c.get('user');
     const b = await body(c);
     const kind = b.kind === 'night' ? 'night' : b.kind === 'morning' ? 'morning' : '';
-    if (!kind) throw bad('Bad greeting');
+    const day = String(b.day ?? '');
+    if (!kind || !dayOk(day)) throw bad('Bad greeting');
     const members = await getMembers(pk);
     const other = members.find((m) => m.username !== me);
     if (!other) throw bad('Your partner has not joined yet');
+    const sk = `GREET#${me}#${day}#${kind}`;
+    if (await getItem(pk, sk)) return c.json({ ok: true, already: true });
     await hit(`greet#${me}`, 10, 3600);
+    await putItem({ pk, sk, at: new Date().toISOString() });
     const name = members.find((m) => m.username === me)?.displayName ?? 'Your partner';
-    const text = kind === 'morning' ? 'Good morning ☀️' : 'Good night 🌙';
-    await notify(pk, other.username, { title: `${name} ${kind === 'morning' ? '☀️' : '🌙'}`, body: `${name} says ${text}`, url: '/' });
+    await notify(pk, other.username, kind === 'morning'
+      ? { title: `${name} ☀️`, body: 'Good morning ☀️', url: '/' }
+      : { title: `${name} 🌙`, body: 'Good night 🌙', url: '/' });
     return c.json({ ok: true });
   });
 }

@@ -47,26 +47,32 @@ function MissYou() {
   );
 }
 
+const pad = (n: number) => String(n).padStart(2, '0');
+const ymdLocal = (d: Date) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+
 function Greet() {
   const { other } = useApp();
-  const [hour, setHour] = useState(() => new Date().getHours());
-  const [sent, setSent] = useState<string>('');
+  const [now, setNow] = useState(() => new Date());
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   useEffect(() => {
-    const t = setInterval(() => setHour(new Date().getHours()), 60000);
+    const t = setInterval(() => setNow(new Date()), 60000);
     return () => clearInterval(t);
   }, []);
+  const hour = now.getHours();
   const kind = hour >= 5 && hour < 12 ? 'morning' : hour >= 20 || hour < 5 ? 'night' : null;
+  // After midnight, still count as the evening before.
+  const day = ymdLocal(kind === 'night' && hour < 5 ? new Date(now.getTime() - 86400000) : now);
+  const st = useLoad(() => api.get<{ morning: boolean; night: boolean }>(`/greet?day=${day}`), [day]);
   if (!other || !kind) return null;
+  const done = !!st.data?.[kind];
 
   async function send() {
     setErr('');
     setBusy(true);
     try {
-      await api.post('/greet', { kind });
-      setSent(kind!);
-      setTimeout(() => setSent(''), 30000);
+      await api.post('/greet', { kind, day });
+      st.reload();
     } catch (e) {
       setErr(errMsg(e));
     } finally {
@@ -76,8 +82,8 @@ function Greet() {
 
   return (
     <div className="glass p-4 text-center">
-      <button className="btn w-full text-base" disabled={busy || sent === kind} onClick={send}>
-        {sent === kind ? `Sent to ${other.displayName} 💗` : kind === 'morning' ? '☀️ Good morning' : '🌙 Good night'}
+      <button className="btn w-full text-base" disabled={busy || done || st.loading} onClick={send}>
+        {done ? (kind === 'morning' ? '☀️ Good morning sent ✓' : '🌙 Good night sent ✓') : kind === 'morning' ? '☀️ Good morning' : '🌙 Good night'}
       </button>
       {err && <div className="mt-2 text-sm text-red-300">{err}</div>}
     </div>
