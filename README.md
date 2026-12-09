@@ -6,11 +6,19 @@ Every couple gets its own private space (multi-tenant), created by sign-up and a
 
 ## Screenshots
 
-Demo data, phone size. The home screen shows one greeting button that changes with the time of day.
+Demo data (made-up couple), phone size. The home screen shows one greeting button that changes with the time of day.
 
-| Home, morning | Home, night | Chat |
+| Home (morning) | Home (night) | Chat | Calendar |
+| :-: | :-: | :-: | :-: |
+| <img src="docs/screenshots/home-morning.png" width="180" alt="Home (morning)"> | <img src="docs/screenshots/home-night.png" width="180" alt="Home (night)"> | <img src="docs/screenshots/chat.png" width="180" alt="Chat"> | <img src="docs/screenshots/calendar.png" width="180" alt="Calendar"> |
+
+| Album | Lists | Love notes | Monthly recap |
+| :-: | :-: | :-: | :-: |
+| <img src="docs/screenshots/album.png" width="180" alt="Album"> | <img src="docs/screenshots/lists.png" width="180" alt="Lists"> | <img src="docs/screenshots/letters.png" width="180" alt="Love notes"> | <img src="docs/screenshots/recap.png" width="180" alt="Monthly recap"> |
+
+| Games | Settings | More |
 | :-: | :-: | :-: |
-| <img src="docs/screenshots/home-morning.png" width="240" alt="Home screen in the morning with the Good morning button"> | <img src="docs/screenshots/home-night.png" width="240" alt="Home screen at night with the Good night button"> | <img src="docs/screenshots/chat.png" width="240" alt="Chat"> |
+| <img src="docs/screenshots/games.png" width="180" alt="Games"> | <img src="docs/screenshots/settings.png" width="180" alt="Settings"> | <img src="docs/screenshots/more.png" width="180" alt="More"> |
 
 ## Home screen buttons
 
