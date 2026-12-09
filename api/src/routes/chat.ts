@@ -147,4 +147,21 @@ export function registerChat(app: App) {
     await notify(pk, other.username, { title: `${name} 💗`, body: `${name} is thinking of you`, url: '/' });
     return c.json({ ok: true });
   });
+
+  // ---------- good morning / good night ----------
+  app.post('/greet', async (c) => {
+    const pk = pkOf(c);
+    const me = c.get('user');
+    const b = await body(c);
+    const kind = b.kind === 'night' ? 'night' : b.kind === 'morning' ? 'morning' : '';
+    if (!kind) throw bad('Bad greeting');
+    const members = await getMembers(pk);
+    const other = members.find((m) => m.username !== me);
+    if (!other) throw bad('Your partner has not joined yet');
+    await hit(`greet#${me}`, 10, 3600);
+    const name = members.find((m) => m.username === me)?.displayName ?? 'Your partner';
+    const text = kind === 'morning' ? 'Good morning ☀️' : 'Good night 🌙';
+    await notify(pk, other.username, { title: `${name} ${kind === 'morning' ? '☀️' : '🌙'}`, body: `${name} says ${text}`, url: '/' });
+    return c.json({ ok: true });
+  });
 }

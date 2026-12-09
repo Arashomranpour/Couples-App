@@ -47,6 +47,43 @@ function MissYou() {
   );
 }
 
+function Greet() {
+  const { other } = useApp();
+  const [hour, setHour] = useState(() => new Date().getHours());
+  const [sent, setSent] = useState<string>('');
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  useEffect(() => {
+    const t = setInterval(() => setHour(new Date().getHours()), 60000);
+    return () => clearInterval(t);
+  }, []);
+  const kind = hour >= 5 && hour < 12 ? 'morning' : hour >= 20 || hour < 5 ? 'night' : null;
+  if (!other || !kind) return null;
+
+  async function send() {
+    setErr('');
+    setBusy(true);
+    try {
+      await api.post('/greet', { kind });
+      setSent(kind!);
+      setTimeout(() => setSent(''), 30000);
+    } catch (e) {
+      setErr(errMsg(e));
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div className="glass p-4 text-center">
+      <button className="btn w-full text-base" disabled={busy || sent === kind} onClick={send}>
+        {sent === kind ? `Sent to ${other.displayName} 💗` : kind === 'morning' ? '☀️ Good morning' : '🌙 Good night'}
+      </button>
+      {err && <div className="mt-2 text-sm text-red-300">{err}</div>}
+    </div>
+  );
+}
+
 export default function Home() {
   const { s, today, other, reload } = useApp();
   const { p: presence } = usePresence();
@@ -96,6 +133,7 @@ export default function Home() {
       <div className="muted text-sm">Hi {s.me.displayName} 👋{seenText(presence?.other ?? null) && ` · ${other?.displayName}: ${seenText(presence?.other ?? null).replace(/^Last seen /, 'last seen ')}`}</div>
 
       <MissYou />
+      <Greet />
 
       {s.couple.members < 2 && (
         <div className="glass p-5">
