@@ -8,21 +8,33 @@ Every couple gets its own private space (multi-tenant), created by sign-up and a
 
 Demo data (made-up couple), phone size. The home screen shows one greeting button that changes with the time of day. The map background is blank here because the screenshots were taken offline.
 
-| Home (morning) | Home (night) | Chat | Calendar |
-| :-: | :-: | :-: | :-: |
-| <img src="docs/screenshots/home-morning.png" width="180" alt="Home (morning)"> | <img src="docs/screenshots/home-night.png" width="180" alt="Home (night)"> | <img src="docs/screenshots/chat.png" width="180" alt="Chat"> | <img src="docs/screenshots/calendar.png" width="180" alt="Calendar"> |
+### Install it as an app (PWA)
 
-| Album | Lists | Places map | Love notes |
-| :-: | :-: | :-: | :-: |
-| <img src="docs/screenshots/album.png" width="180" alt="Album"> | <img src="docs/screenshots/lists.png" width="180" alt="Lists"> | <img src="docs/screenshots/map.png" width="180" alt="Places map"> | <img src="docs/screenshots/letters.png" width="180" alt="Love notes"> |
+<img src="docs/screenshots/pwa.png" width="640" alt="Our Space installed on a phone home screen">
 
-| Cycle | Monthly recap | Games | Intimacy (18+) |
-| :-: | :-: | :-: | :-: |
-| <img src="docs/screenshots/cycle.png" width="180" alt="Cycle"> | <img src="docs/screenshots/recap.png" width="180" alt="Monthly recap"> | <img src="docs/screenshots/games.png" width="180" alt="Games"> | <img src="docs/screenshots/intimacy.png" width="180" alt="Intimacy (18+)"> |
+One partner creates the space and gets an invite code (shown on Home). The other taps **Join** on the sign-in screen and enters it. The code works for 7 days.
 
-| Settings | More |
-| :-: | :-: |
-| <img src="docs/screenshots/settings.png" width="180" alt="Settings"> | <img src="docs/screenshots/more.png" width="180" alt="More"> |
+### Pages
+
+| Sign in | Join with invite code | Invite code on Home | Home (morning) |
+| :-: | :-: | :-: | :-: |
+| <img src="docs/screenshots/login.png" width="180" alt="Sign in"> | <img src="docs/screenshots/join.png" width="180" alt="Join with invite code"> | <img src="docs/screenshots/invite-code.png" width="180" alt="Invite code on Home"> | <img src="docs/screenshots/home-morning.png" width="180" alt="Home (morning)"> |
+
+| Home (night) | Chat | Calendar | Album |
+| :-: | :-: | :-: | :-: |
+| <img src="docs/screenshots/home-night.png" width="180" alt="Home (night)"> | <img src="docs/screenshots/chat.png" width="180" alt="Chat"> | <img src="docs/screenshots/calendar.png" width="180" alt="Calendar"> | <img src="docs/screenshots/album.png" width="180" alt="Album"> |
+
+| Lists | Places map | Love notes | Cycle |
+| :-: | :-: | :-: | :-: |
+| <img src="docs/screenshots/lists.png" width="180" alt="Lists"> | <img src="docs/screenshots/map.png" width="180" alt="Places map"> | <img src="docs/screenshots/letters.png" width="180" alt="Love notes"> | <img src="docs/screenshots/cycle.png" width="180" alt="Cycle"> |
+
+| Monthly recap | Games | Intimacy (18+) | Settings |
+| :-: | :-: | :-: | :-: |
+| <img src="docs/screenshots/recap.png" width="180" alt="Monthly recap"> | <img src="docs/screenshots/games.png" width="180" alt="Games"> | <img src="docs/screenshots/intimacy.png" width="180" alt="Intimacy (18+)"> | <img src="docs/screenshots/settings.png" width="180" alt="Settings"> |
+
+| More |
+| :-: |
+| <img src="docs/screenshots/more.png" width="180" alt="More"> |
 
 ## Home screen buttons
 
