@@ -6,19 +6,23 @@ Every couple gets its own private space (multi-tenant), created by sign-up and a
 
 ## Screenshots
 
-Demo data (made-up couple), phone size. The home screen shows one greeting button that changes with the time of day.
+Demo data (made-up couple), phone size. The home screen shows one greeting button that changes with the time of day. The map background is blank here because the screenshots were taken offline.
 
 | Home (morning) | Home (night) | Chat | Calendar |
 | :-: | :-: | :-: | :-: |
 | <img src="docs/screenshots/home-morning.png" width="180" alt="Home (morning)"> | <img src="docs/screenshots/home-night.png" width="180" alt="Home (night)"> | <img src="docs/screenshots/chat.png" width="180" alt="Chat"> | <img src="docs/screenshots/calendar.png" width="180" alt="Calendar"> |
 
-| Album | Lists | Love notes | Monthly recap |
+| Album | Lists | Places map | Love notes |
 | :-: | :-: | :-: | :-: |
-| <img src="docs/screenshots/album.png" width="180" alt="Album"> | <img src="docs/screenshots/lists.png" width="180" alt="Lists"> | <img src="docs/screenshots/letters.png" width="180" alt="Love notes"> | <img src="docs/screenshots/recap.png" width="180" alt="Monthly recap"> |
+| <img src="docs/screenshots/album.png" width="180" alt="Album"> | <img src="docs/screenshots/lists.png" width="180" alt="Lists"> | <img src="docs/screenshots/map.png" width="180" alt="Places map"> | <img src="docs/screenshots/letters.png" width="180" alt="Love notes"> |
 
-| Games | Settings | More |
-| :-: | :-: | :-: |
-| <img src="docs/screenshots/games.png" width="180" alt="Games"> | <img src="docs/screenshots/settings.png" width="180" alt="Settings"> | <img src="docs/screenshots/more.png" width="180" alt="More"> |
+| Cycle | Monthly recap | Games | Intimacy (18+) |
+| :-: | :-: | :-: | :-: |
+| <img src="docs/screenshots/cycle.png" width="180" alt="Cycle"> | <img src="docs/screenshots/recap.png" width="180" alt="Monthly recap"> | <img src="docs/screenshots/games.png" width="180" alt="Games"> | <img src="docs/screenshots/intimacy.png" width="180" alt="Intimacy (18+)"> |
+
+| Settings | More |
+| :-: | :-: |
+| <img src="docs/screenshots/settings.png" width="180" alt="Settings"> | <img src="docs/screenshots/more.png" width="180" alt="More"> |
 
 ## Home screen buttons
 
