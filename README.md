@@ -4,6 +4,8 @@ A private PWA for couples: days together, calendar with photos, lists, places ma
 cycle tracker, monthly recap, an optional 18+ intimacy guide, and fully custom themes.
 Every couple gets its own private space (multi-tenant), created by sign-up and an invite code.
 
+**Live demo:** https://dyxuj7r9zz6zo.cloudfront.net/
+
 ## Screenshots
 
 Demo data (made-up couple), phone size. The home screen shows one greeting button that changes with the time of day. The map background is blank here because the screenshots were taken offline.
