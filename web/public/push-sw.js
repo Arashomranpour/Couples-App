@@ -9,9 +9,8 @@ self.addEventListener('push', (event) => {
   const url = d.url || '/chat';
   event.waitUntil(
     self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((wins) => {
-      // Already looking at the chat: the message appears there, so no notification.
-      const inChat = url === '/chat' && wins.some((w) => w.visibilityState === 'visible' && new URL(w.url).pathname.startsWith('/chat'));
-      if (inChat) return;
+      // The app is open and visible: it already shows everything live, so no notification at all.
+      if (wins.some((w) => w.visibilityState === 'visible')) return;
       return self.registration.showNotification(d.title || 'Our Space', {
         body: d.body || '',
         icon: '/icon-192.png',

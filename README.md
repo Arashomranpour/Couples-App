@@ -45,7 +45,7 @@ One partner creates the space and gets an invite code (shown on Home). The other
     "sent ✓" until the period changes. The server enforces this (`POST /greet`, `GET /greet?day=YYYY-MM-DD`).
   - Hours after midnight still count as the evening before, so a 1 am good night is not a second one.
   - The partner gets a short push: "Good morning ☀️" or "Good night 🌙".
-- Chat notifications are not shown while that device already has the chat page open (`web/public/push-sw.js`).
+- No push notification is shown while the app is open on screen, on any page. Notifications only appear when the app is closed or in the background (`web/public/push-sw.js`).
 
 ## Layout
 
