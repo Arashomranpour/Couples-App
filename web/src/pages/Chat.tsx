@@ -57,12 +57,20 @@ export default function Chat() {
   }, []);
 
   // Fetch now, then every few seconds while the page is open and visible.
+  // While we are fetching, the server sends no chat notifications to us.
   useEffect(() => {
+    const away = () => void api.post('/chat/away', {}).catch(() => {});
+    const onVisibility = () => (document.visibilityState === 'visible' ? load() : away());
     load();
     const t = setInterval(() => {
       if (document.visibilityState === 'visible') load();
     }, 3000);
-    return () => clearInterval(t);
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => {
+      clearInterval(t);
+      document.removeEventListener('visibilitychange', onVisibility);
+      away();
+    };
   }, [load]);
 
   // Stay at the bottom when new messages arrive, unless the person scrolled up to read.

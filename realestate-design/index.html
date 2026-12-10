@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Real Estate Investment Platform — UI Design</title>
+<style>
+:root{
+  --ink:#10201f; --muted:#5d6b6a; --line:#e4e2da; --bg:#f6f5f0; --card:#fff;
+  --brand:#0b3b3c; --brand2:#14595a; --gold:#c8963e; --goldbg:#fbf3e2;
+  --ok:#168a5b; --okbg:#e3f5ec; --warn:#b7791f; --warnbg:#fdf1d8; --bad:#c0392b; --badbg:#fbe7e4; --info:#2559c9; --infobg:#e6edfb;
+  --ui:#2c2c2c; --ui2:#383838; --uitext:#e6e6e6; --uimute:#9a9a9a; --acc:#0d99ff;
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;overflow:hidden;font-family:Inter,"Segoe UI",system-ui,sans-serif;background:#1e1e1e;color:var(--uitext);font-size:12px}
+/* ---- Figma-like shell ---- */
+#top{height:40px;background:var(--ui);display:flex;align-items:center;gap:6px;padding:0 10px;border-bottom:1px solid #000}
+#top .tool{width:30px;height:28px;border-radius:5px;display:grid;place-items:center;color:var(--uitext);cursor:default}
+#top .tool.on{background:var(--acc)}
+#top .title{margin:0 auto;color:var(--uitext)} #top .title b{font-weight:600} #top .title span{color:var(--uimute)}
+#top .share{background:var(--acc);color:#fff;padding:5px 12px;border-radius:5px;font-weight:600}
+#zoomc{display:flex;align-items:center;gap:4px;color:var(--uitext)}
+#zoomc button{background:none;border:0;color:var(--uitext);width:24px;height:24px;border-radius:4px;font-size:15px;cursor:pointer}
+#zoomc button:hover{background:#444}
+#main{display:flex;height:calc(100% - 40px)}
+#left{width:240px;background:var(--ui);border-right:1px solid #000;overflow:auto;flex:none}
+#left h4,#right h4{font-size:11px;font-weight:600;padding:10px 12px;color:var(--uitext);border-bottom:1px solid #3a3a3a}
+.layer{padding:6px 12px 6px 28px;color:var(--uitext);cursor:pointer;display:flex;gap:8px;align-items:center}
+.layer:hover{background:#3a3a3a}.layer.on{background:#0d99ff33}
+.layer i{width:10px;height:10px;border:1.5px solid var(--uimute);border-radius:2px;display:inline-block;flex:none}
+.layer.sec{padding-left:12px;color:var(--uimute);font-weight:600;cursor:default;margin-top:6px}.layer.sec:hover{background:none}
+#canvas{flex:1;position:relative;overflow:hidden;background:#1e1e1e;cursor:grab;
+  background-image:radial-gradient(#333 1px,transparent 1px);background-size:24px 24px}
+#canvas.drag{cursor:grabbing}
+#world{position:absolute;left:0;top:0;transform-origin:0 0}
+.frame{position:absolute}
+.flabel{position:absolute;top:-22px;left:0;color:var(--uimute);font-size:13px;white-space:nowrap}
+.frame.sel .flabel{color:var(--acc)}
+.frame.sel>.fbody{outline:2px solid var(--acc)}
+.fbody{position:relative;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font-size:14px;border-radius:2px;line-height:1.45}
+#right{width:250px;background:var(--ui);border-left:1px solid #000;overflow:auto;flex:none}
+.prop{padding:10px 12px;border-bottom:1px solid #3a3a3a}
+.prop label{display:block;color:var(--uimute);margin-bottom:6px;font-size:11px}
+.sw{display:flex;align-items:center;gap:8px;padding:3px 0}.sw i{width:16px;height:16px;border-radius:3px;border:1px solid #555}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.field{background:var(--ui2);border-radius:4px;padding:5px 8px}.field span{color:var(--uimute);margin-right:6px}
+#hint{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);background:var(--ui);padding:7px 14px;border-radius:8px;color:var(--uimute);pointer-events:none}
+
+/* ---- Design system used inside frames ---- */
+.fbody h1{font-size:46px;line-height:1.08;letter-spacing:-.02em;font-weight:700}
+.fbody h2{font-size:28px;letter-spacing:-.01em;font-weight:700}
+.fbody h3{font-size:18px;font-weight:650}
+.muted{color:var(--muted)}.sm{font-size:13px}.xs{font-size:12px}
+.nav{height:68px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 48px;gap:28px}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;font-size:17px;color:var(--brand)}
+.logo i{width:30px;height:30px;border-radius:8px;background:var(--brand);display:grid;place-items:center;color:var(--gold);font-style:normal;font-size:16px}
+.nav a{color:var(--muted);font-weight:500}.nav a.on{color:var(--ink)}
+.sp{flex:1}
+.lang{display:flex;background:#efede6;border-radius:8px;padding:3px}.lang b{padding:4px 10px;border-radius:6px;font-weight:600;font-size:12px;color:var(--muted)}.lang b.on{background:#fff;color:var(--ink);box-shadow:0 1px 2px #0002}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:11px 20px;border-radius:10px;font-weight:600;background:var(--brand);color:#fff;white-space:nowrap}
+.btn.gold{background:var(--gold);color:#201400}.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}.btn.sm{padding:7px 13px;font-size:13px;border-radius:8px}
+.btn.bad{background:#fff;color:var(--bad);border:1px solid #efc5bf}
+.chip{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600}
+.chip.ok{background:var(--okbg);color:var(--ok)}.chip.warn{background:var(--warnbg);color:var(--warn)}.chip.bad{background:var(--badbg);color:var(--bad)}.chip.info{background:var(--infobg);color:var(--info)}.chip.gray{background:#ece9e0;color:var(--muted)}.chip.lock{background:#10201f;color:#fff}
+.card{background:#fff;border:1px solid var(--line);border-radius:16px}
+.pad{padding:24px}
+.photo{position:relative;overflow:hidden;background:linear-gradient(180deg,#bcd7e8 0%,#e9eef0 55%,#7d9b6f 55%,#5f8056 100%)}
+.photo.b{background:linear-gradient(180deg,#f3c9a0 0%,#f7e6cf 55%,#8d8f78 55%,#6b6e58 100%)}
+.photo.c{background:linear-gradient(180deg,#a9b9d6 0%,#dfe5f0 55%,#96a08a 55%,#76806b 100%)}
+.photo .h{position:absolute;left:18%;right:18%;bottom:45%;height:34%;background:#f4efe6;border-radius:4px 4px 0 0;box-shadow:0 0 0 1px #0001}
+.photo .h:before{content:"";position:absolute;left:-6%;right:-6%;top:-38%;height:40%;background:#b4553a;clip-path:polygon(50% 0,100% 100%,0 100%)}
+.photo .h:after{content:"";position:absolute;left:14%;bottom:0;width:18%;height:52%;background:#7a5a3c;border-radius:3px 3px 0 0;box-shadow:92px -22px 0 -2px #9fc3dc,150px -22px 0 -2px #9fc3dc}
+.photo .tag{position:absolute;top:12px;left:12px}
+.photo.sold:after{content:"";position:absolute;inset:0;background:#fff3}
+.bar{height:8px;background:#ece9e0;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:var(--ok);border-radius:9px}.bar.g i{background:var(--gold)}
+.kpi{padding:20px}.kpi .n{font-size:30px;font-weight:700;letter-spacing:-.02em;margin-top:6px}
+.kpi .l{color:var(--muted);font-size:13px}
+.tbl{width:100%;border-collapse:collapse}.tbl th{font-size:12px;color:var(--muted);text-align:left;font-weight:600;padding:12px 16px;border-bottom:1px solid var(--line);background:#faf9f5}
+.tbl td{padding:13px 16px;border-bottom:1px solid #efede6}.tbl tr:last-child td{border:0}
+[dir=rtl] .tbl th{text-align:right}
+.av{width:34px;height:34px;border-radius:50%;background:var(--brand2);color:#fff;display:inline-grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.in{border:1px solid #d6d3c8;background:#fff;border-radius:10px;padding:11px 14px;color:var(--muted)}
+.lbl{font-size:13px;font-weight:600;margin-bottom:6px}
+.side{width:240px;background:var(--brand);color:#cfe3e2;padding:20px 14px;display:flex;flex-direction:column;gap:3px;flex:none}
+.side .logo{color:#fff;margin:0 8px 20px}.side .logo i{background:#fff1}
+.side a{padding:10px 12px;border-radius:9px;display:flex;gap:10px;align-items:center;font-weight:500}.side a.on{background:#fff2;color:#fff}
+.side .grp{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#7fa7a5;margin:16px 12px 6px}
+.dot{width:8px;height:8px;border-radius:50%;background:currentColor;display:inline-block;opacity:.7}
+.grid{display:grid;gap:20px}
+.step{display:flex;gap:14px;position:relative;padding-bottom:20px}
+.step .c{width:28px;height:28px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;background:#ece9e0;color:var(--muted);z-index:1}
+.step.done .c{background:var(--ok);color:#fff}.step.cur .c{background:var(--gold);color:#201400;box-shadow:0 0 0 5px #c8963e33}
+.step:not(:last-child):before{content:"";position:absolute;left:13px;top:28px;bottom:0;width:2px;background:var(--line)}
+[dir=rtl] .step:not(:last-child):before{left:auto;right:13px}
+.banner{border-radius:14px;padding:14px 18px;display:flex;gap:12px;align-items:center}
+.note{background:var(--goldbg);border:1px solid #efdcae;color:#6b4a0c;border-radius:12px;padding:12px 16px;font-size:13px}
+.lockov{position:relative}.lockov>.blur{filter:blur(6px);opacity:.55;pointer-events:none}
+.lockov>.msg{position:absolute;inset:0;display:grid;place-items:center}
+.tabs{display:flex;gap:24px;border-bottom:1px solid var(--line)}.tabs b{padding:12px 0;font-weight:600;color:var(--muted)}.tabs b.on{color:var(--ink);box-shadow:0 2px 0 var(--brand)}
+.tl{display:flex;gap:12px;padding:10px 0}.tl:before{content:"";width:10px;height:10px;border-radius:50%;background:var(--brand2);margin-top:6px;flex:none}
+.est{border:1px dashed #c8963e;background:var(--goldbg);color:#6b4a0c;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:700}
+.act{border:1px solid #d6d3c8;background:#fff;border-radius:99px;padding:2px 9px;font-size:12px}
+.mob{font-size:14px}
+
+body.print,body.print html{overflow:visible!important}
+html:has(body.print){overflow:visible!important;height:auto}
+body.print{height:auto;background:#fff;overflow:visible}
+body.print #top,body.print #left,body.print #right,body.print #hint{display:none}
+body.print #main,body.print #canvas{display:block;height:auto;overflow:visible;background:#fff}
+body.print #world{position:static;transform:none!important}
+body.print .frame{position:relative!important;left:auto!important;top:auto!important;margin:0 0 0 0;break-after:page;display:inline-block;vertical-align:top;margin-right:40px}
+body.print .flabel{position:static;color:#555;padding:0 0 8px;font-size:15px}
+body.print .frame.sel>.fbody{outline:0}
+@page{size:1400px 1320px;margin:0}
+body.print #world{padding:20px}
+body.print .frame{margin-top:0}
+</style>
+</head>
+<body>
+<div id="top">
+  <div class="tool on">▲</div><div class="tool">▭</div><div class="tool">✒</div><div class="tool">T</div><div class="tool">✋</div>
+  <div class="title"><b>Real Estate Investment Platform</b> <span>/ UI Design v1 · Demo scope</span></div>
+  <div id="zoomc"><button id="zo">−</button><span id="zl">50%</span><button id="zi">+</button><button id="zf" title="Fit">⤢</button></div>
+  <div class="share">Share</div>
+</div>
+<div id="main">
+  <div id="left"><h4>Layers</h4><div id="layers"></div></div>
+  <div id="canvas"><div id="world"></div><div id="hint">Drag to pan · Ctrl/⌘ + scroll to zoom · click a layer to jump to it</div></div>
+  <div id="right">
+    <h4>Design</h4>
+    <div class="prop"><label>Frame</label><div id="pname" style="font-weight:600;font-size:13px">—</div><div class="muted" id="pdesc" style="color:var(--uimute);margin-top:6px;line-height:1.5"></div></div>
+    <div class="prop"><label>Size</label><div class="row2"><div class="field"><span>W</span><b id="pw">—</b></div><div class="field"><span>H</span><b id="ph">—</b></div></div></div>
+    <div class="prop"><label>Color styles</label>
+      <div class="sw"><i style="background:#0b3b3c"></i>Brand / Forest #0B3B3C</div>
+      <div class="sw"><i style="background:#c8963e"></i>Accent / Gold #C8963E</div>
+      <div class="sw"><i style="background:#f6f5f0"></i>Surface / Sand #F6F5F0</div>
+      <div class="sw"><i style="background:#168a5b"></i>Status / Verified #168A5B</div>
+      <div class="sw"><i style="background:#b7791f"></i>Status / Pending #B7791F</div>
+      <div class="sw"><i style="background:#c0392b"></i>Status / Rejected #C0392B</div>
+    </div>
+    <div class="prop"><label>Text styles</label><div style="line-height:1.9">Display / 46 Bold<br>Heading / 28 Bold<br>Title / 18 Semibold<br>Body / 14 Regular<br>Caption / 12 Medium</div></div>
+    <div class="prop"><label>Components</label><div style="line-height:1.9">Button · Chip/Status · Card · KPI tile<br>Table row · Stepper · Language switch (EN/ES/FA, RTL)</div></div>
+    <div class="prop"><label>Roles in design</label><div style="line-height:1.9">Visitor · Investor (pending / verified)<br>Verification Reviewer · Finance Officer<br>Project Manager · Administrator</div></div>
+  </div>
+</div>
+
+<script>
+const E='€';
+const nav=(on,lang='EN',rtl=false,right='')=>`
+<div class="nav"><div class="logo"><i>⌂</i>Casa Capital</div>
+${['Projects','How it works','About','Contact'].map((t,i)=>`<a class="${i==on?'on':''}">${t}</a>`).join('')}
+<div class="sp"></div>
+<div class="lang">${['EN','ES','FA'].map(l=>`<b class="${l==lang?'on':''}">${l}</b>`).join('')}</div>${right||`<a>Sign in</a><span class="btn sm">Create account</span>`}</div>`;
+const photo=(c='',tag='')=>`<div class="photo ${c}" style="height:100%"><div class="h"></div>${tag}</div>`;
+const projects=[
+ {n:'Calle Mayor 12, Valencia',t:'Acquisition + renovation',s:'Funding',c:'info',r:'72%',pct:72,g:'€540,000',m:'€389,000',roi:'12–16%',cls:''},
+ {n:'Carrer del Mar 8, Alicante',t:'Renovation in progress',s:'Renovating',c:'warn',r:'100%',pct:100,g:'€320,000',m:'€320,000',roi:'10–14%',cls:'b'},
+ {n:'Av. de Andalucía 41, Málaga',t:'Listed for sale',s:'On sale',c:'ok',r:'100%',pct:100,g:'€680,000',m:'€680,000',roi:'14–18%',cls:'c'},
+];
+const pcard=(p,locked=false)=>`
+<div class="card" style="overflow:hidden"><div style="height:170px">${photo(p.cls,`<span class="tag chip ${p.c}">${p.s}</span>`)}</div>
+<div class="pad" style="padding:18px"><h3 style="font-size:16px">${p.n}</h3><div class="muted sm" style="margin:2px 0 14px">${p.t}</div>
+${locked?`<div class="muted sm" style="display:flex;align-items:center;gap:8px"><span class="chip lock">🔒 Verified investors</span>Targets &amp; returns</div>`:
+`<div class="bar" style="margin-bottom:8px"><i style="width:${p.pct}%"></i></div>
+<div style="display:flex;justify-content:space-between" class="sm"><span class="muted">Raised ${p.m}</span><b>${p.r}</b></div>
+<div style="display:flex;justify-content:space-between;margin-top:12px" class="sm"><span class="muted">Min. ${E}10,000</span><span>Est. <b>${p.roi}</b> <span class="est">ESTIMATE</span></span></div>`}
+</div></div>`;
+const side=(on,role='Admin')=>`<div class="side"><div class="logo"><i>⌂</i>Casa Capital</div>
+<div class="grp">${role}</div>
+${['Overview','Investors','Verification','Investments','Payments'].map(t=>`<a class="${t==on?'on':''}"><span class="dot"></span>${t}</a>`).join('')}
+<div class="grp">Projects</div>
+${['Projects','Costs &amp; ledger','Milestones &amp; updates'].map(t=>`<a class="${t==on?'on':''}"><span class="dot"></span>${t}</a>`).join('')}
+<div class="grp">System</div><a class="${on=='Audit log'?'on':''}"><span class="dot"></span>Audit log</a><a><span class="dot"></span>Roles &amp; staff</a>
+<div class="sp"></div><div style="display:flex;gap:10px;align-items:center;margin:0 8px"><span class="av" style="background:#fff2">MR</span><div class="xs"><b style="color:#fff">M. Ruiz</b><br>Verification Reviewer</div></div></div>`;
+const adminTop=(t,sub,btn='')=>`<div style="display:flex;align-items:center;padding:26px 36px 0"><div><h2>${t}</h2><div class="muted sm" style="margin-top:2px">${sub}</div></div><div class="sp"></div>${btn}</div>`;
+const demoNote=`<div style="background:#10201f;color:#f5e3b8;text-align:center;padding:6px;font-size:12px;font-weight:600">DEMONSTRATION — synthetic data only. No real identity documents or funds.</div>`;
+
+const frames=[];
+const F=(id,name,x,y,w,h,desc,html,dir)=>frames.push({id,name,x,y,w,h,desc,html,dir});
+
+/* 1 Landing */
+F('landing','01 · Public website — Landing',0,0,1280,1180,'Public company overview and project previews. Prices/returns hidden until verified. Language switcher EN / ES / FA.',`
+${demoNote}${nav(-1)}
+<div style="display:grid;grid-template-columns:1.1fr 1fr;gap:56px;padding:72px 64px 56px;align-items:center">
+ <div><span class="chip gold" style="background:var(--goldbg);color:#8a5d0b;margin-bottom:18px">Acquire · Renovate · Sell</span>
+ <h1>Invest in individual property projects, with full transparency.</h1>
+ <p class="muted" style="font-size:18px;margin:20px 0 30px;max-width:520px">Every property is its own project with its own ledger. Returns depend on the real financial result of each project — nothing is guaranteed.</p>
+ <div style="display:flex;gap:12px"><span class="btn gold">Create account →</span><span class="btn ghost">See how it works</span></div>
+ <div style="display:flex;gap:36px;margin-top:40px"><div><div style="font-size:26px;font-weight:700">${E}10,000</div><div class="muted sm">Minimum investment</div></div><div><div style="font-size:26px;font-weight:700">1 ledger</div><div class="muted sm">Per property project</div></div><div><div style="font-size:26px;font-weight:700">In person</div><div class="muted sm">Verified at our office</div></div></div></div>
+ <div style="height:440px;border-radius:24px;overflow:hidden;position:relative">${photo('',`<div class="card" style="position:absolute;left:20px;bottom:20px;padding:14px 18px;display:flex;gap:12px;align-items:center"><span class="av" style="background:var(--ok)">✓</span><div><b>Calle Mayor 12</b><div class="muted xs">Milestone: Structural works complete</div></div></div>`)}</div>
+</div>
+<div style="padding:24px 64px"><div style="display:flex;align-items:end;margin-bottom:20px"><div><h2>Current projects</h2><div class="muted sm">Public preview — details for verified investors only</div></div><div class="sp"></div><a class="sm" style="font-weight:600">View all →</a></div>
+<div class="grid" style="grid-template-columns:repeat(3,1fr)">${projects.map(p=>pcard(p,true)).join('')}</div></div>
+<div style="padding:48px 64px"><h2 style="margin-bottom:24px">How it works</h2>
+<div class="grid" style="grid-template-columns:repeat(4,1fr)">${[['1','Create an account','Sign up with email and password.'],['2','Visit our office','Bring accepted ID and sign the agreement with our staff.'],['3','Get verified','An authorised approver verifies your account.'],['4','Invest &amp; follow','Browse all projects, invest, track updates.']].map(s=>`<div class="card pad"><span class="av" style="background:var(--gold);color:#201400">${s[0]}</span><h3 style="margin:14px 0 6px">${s[1]}</h3><div class="muted sm">${s[2]}</div></div>`).join('')}</div></div>
+<div style="padding:0 64px"><div class="note"><b>Risk notice:</b> Capital is at risk. Estimated figures are projections and are always labelled; realised results are shown separately once a project closes.</div></div>`);
+
+/* 2 Sign in */
+F('auth','02 · Sign in / Sign up (Clerk)',1360,0,1280,1180,'Email + password via Clerk. New accounts start as “Unverified / Pending in-person verification”.',`
+${demoNote}${nav(-1)}
+<div style="display:grid;grid-template-columns:1fr 1fr;height:calc(100% - 104px)">
+<div style="background:var(--brand);color:#fff;padding:72px 64px;display:flex;flex-direction:column;justify-content:center"><h1 style="font-size:40px">Welcome to Casa Capital</h1><p style="color:#b9d3d2;margin-top:16px;font-size:17px;max-width:420px">Create your account today. To invest, you will complete a short in-person verification at our office.</p>
+<div style="margin-top:36px;display:grid;gap:14px">${['Account created online','Verified in person at the office','Browse &amp; invest in all projects'].map((t,i)=>`<div style="display:flex;gap:12px;align-items:center"><span class="av" style="background:#fff2">${i+1}</span>${t}</div>`).join('')}</div></div>
+<div style="display:grid;place-items:center;padding:40px"><div class="card pad" style="width:440px;padding:36px">
+<div class="tabs" style="margin-bottom:24px"><b class="on">Create account</b><b>Sign in</b></div>
+<div class="grid" style="gap:16px"><div class="grid" style="grid-template-columns:1fr 1fr"><div><div class="lbl">First name</div><div class="in">Lucía</div></div><div><div class="lbl">Last name</div><div class="in">Demo</div></div></div>
+<div><div class="lbl">Email</div><div class="in">lucia.demo@example.com</div></div>
+<div><div class="lbl">Password</div><div class="in">••••••••••••</div><div class="bar" style="margin-top:8px;height:5px"><i style="width:80%"></i></div></div>
+<div class="muted xs">☐ I accept the terms and privacy policy</div>
+<span class="btn" style="justify-content:center">Create account</span>
+<div class="muted sm" style="text-align:center">We’ll send a verification code to your email (Clerk).</div></div></div></div></div>`);
+
+/* 3 Pending */
+F('pending','03 · Investor — Pending verification',0,1280,1280,900,'Gate state: Unverified / Pending in-person verification. Restricted project details are locked.',`
+${nav(0,'EN',false,`<span class="chip warn">● Pending verification</span><span class="av">LD</span>`)}
+<div style="padding:40px 64px;display:grid;grid-template-columns:1.4fr 1fr;gap:28px">
+<div class="grid" style="align-content:start">
+ <div class="banner" style="background:var(--warnbg);color:#6b4a0c"><span style="font-size:24px">⏳</span><div><b>Your account is waiting for in-person verification</b><div class="sm">Visit our office with your ID. You’ll be able to view project details and invest once approved.</div></div></div>
+ <div class="card pad"><h3 style="margin-bottom:20px">Verification progress</h3>
+ ${[['done','Account created','9 Dec 2026 · Email confirmed'],['cur','Visit the office','Bring an accepted ID (national ID, passport, residence permit) and sign the investment agreement.'],['','Staff review &amp; payment recording','An employee checks documents and records the agreement.'],['','Approval','An authorised approver verifies your account.']].map(s=>`<div class="step ${s[0]}"><span class="c">${s[0]=='done'?'✓':''}</span><div><b>${s[1]}</b><div class="muted sm">${s[2]}</div></div></div>`).join('')}</div>
+ <div class="lockov"><div class="blur grid" style="grid-template-columns:repeat(2,1fr)">${projects.slice(0,2).map(p=>pcard(p)).join('')}</div>
+ <div class="msg"><div class="card pad" style="text-align:center;box-shadow:0 12px 40px #0002"><div style="font-size:28px">🔒</div><b>Project details are for verified investors</b><div class="muted sm">Available right after approval</div></div></div></div>
+</div>
+<div class="grid" style="align-content:start">
+ <div class="card pad"><h3>Visit us</h3><div class="muted sm" style="margin:8px 0 16px">Casa Capital office<br>Calle Colón 25, 46004 Valencia<br>Mon–Fri · 09:00–17:00</div><span class="btn ghost sm">Get directions</span></div>
+ <div class="card pad"><h3>Bring with you</h3><div class="muted sm" style="margin-top:8px;line-height:1.9">☐ Valid national ID, passport or residence permit<br>☐ Details of how you’ll pay (card or bank transfer)<br>☐ Your reference: <b style="color:var(--ink)">INV-2026-0417</b></div></div>
+ <div class="card pad"><h3>Your profile</h3><div style="display:flex;gap:12px;align-items:center;margin-top:14px"><span class="av">LD</span><div class="sm"><b>Lucía Demo</b><br><span class="muted">lucia.demo@example.com</span></div></div></div>
+</div></div>`);
+
+/* 4 Catalogue */
+F('catalogue','04 · Investor — Project catalogue (verified)',1360,1280,1280,900,'Verified investors see all company projects with targets, raised amount, timeline and estimated return.',`
+${nav(0,'EN',false,`<span class="chip ok">✓ Verified</span><span class="av">LD</span>`)}
+<div style="padding:36px 64px"><div style="display:flex;align-items:end;margin-bottom:22px"><div><h2>All projects</h2><div class="muted sm">6 projects · minimum investment ${E}10,000</div></div><div class="sp"></div>
+<div style="display:flex;gap:10px"><div class="in" style="width:260px">🔍 Search projects…</div><span class="act">All</span><span class="act">Funding</span><span class="act">Renovating</span><span class="act">On sale</span><span class="act">Sold</span></div></div>
+<div class="grid" style="grid-template-columns:repeat(3,1fr)">${[...projects,
+{n:'Plaza Mayor 3, Sevilla',t:'Acquisition',s:'Funding',c:'info',r:'31%',pct:31,g:'€450,000',m:'€139,500',roi:'11–15%',cls:'b'},
+{n:'C/ Alcalá 90, Madrid',t:'Sale completed',s:'Closed',c:'gray',r:'100%',pct:100,g:'€910,000',m:'€910,000',roi:'Realised 15.2%',cls:'c'},
+{n:'Passeig Marítim 5, Valencia',t:'Funding paused',s:'Paused',c:'warn',r:'48%',pct:48,g:'€380,000',m:'€182,400',roi:'9–13%',cls:''}].map(p=>pcard(p)).join('')}</div></div>`);
+
+/* 5 Detail */
+F('detail','05 · Investor — Project detail & invest',0,2260,1280,1240,'Funding, budget, timeline, milestones, photos, documents. Server-side validation of €10,000 minimum and availability.',`
+${nav(0,'EN',false,`<span class="chip ok">✓ Verified</span><span class="av">LD</span>`)}
+<div style="padding:28px 64px"><div class="muted sm">Projects / Valencia / <b style="color:var(--ink)">Calle Mayor 12</b></div>
+<div style="display:flex;align-items:center;gap:14px;margin:12px 0 22px"><h2 style="font-size:34px">Calle Mayor 12, Valencia</h2><span class="chip info">Funding</span></div>
+<div style="display:grid;grid-template-columns:1.6fr 1fr;gap:28px">
+<div class="grid" style="align-content:start">
+ <div style="height:360px;border-radius:20px;overflow:hidden">${photo()}</div>
+ <div style="display:flex;gap:10px">${['b','c',''].map(c=>`<div style="width:120px;height:76px;border-radius:12px;overflow:hidden">${photo(c)}</div>`).join('')}<div class="card" style="width:120px;display:grid;place-items:center" ><span class="sm muted">+12 photos</span></div></div>
+ <div class="tabs"><b class="on">Overview</b><b>Budget &amp; costs</b><b>Milestones</b><b>Updates</b><b>Documents</b></div>
+ <div class="card pad"><h3 style="margin-bottom:6px">About this project</h3><p class="muted">Acquisition of a 1930s apartment building in central Valencia, full interior renovation of 6 units and resale. Project-specific financial ledger.</p></div>
+ <div class="card pad"><h3 style="margin-bottom:14px">Milestones</h3>
+ ${[['Property acquired','Mar 2026','done'],['Permits approved','May 2026','done'],['Structural works','Jul – Oct 2026','cur'],['Interior renovation','Nov 2026 – Feb 2027',''],['Sale','Q2 2027','']].map(m=>`<div class="step ${m[2]}" style="padding-bottom:14px"><span class="c">${m[2]=='done'?'✓':''}</span><div><b>${m[0]}</b><div class="muted sm">${m[1]}</div></div></div>`).join('')}</div>
+</div>
+<div class="grid" style="align-content:start">
+ <div class="card pad" style="position:sticky;top:0">
+  <div style="display:flex;justify-content:space-between"><div class="muted sm">Raised</div><div class="muted sm">Target ${E}540,000</div></div>
+  <div style="font-size:32px;font-weight:700;margin:4px 0 10px">${E}389,000</div><div class="bar"><i style="width:72%"></i></div>
+  <div class="muted sm" style="margin:8px 0 18px">72% funded · 41 investors · max ${E}560,000</div>
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px"><div><div class="muted xs">Estimated return</div><b>12–16%</b> <span class="est">ESTIMATE</span></div><div><div class="muted xs">Duration</div><b>~18 months</b></div></div>
+  <div class="lbl">Your investment</div><div class="in" style="display:flex;justify-content:space-between;color:var(--ink);font-weight:600;font-size:18px"><span>${E} 15,000</span><span class="muted sm" style="align-self:center">min ${E}10,000</span></div>
+  <div class="muted xs" style="margin:10px 0 16px">Not guaranteed. Return depends on the actual financial performance of this project.</div>
+  <span class="btn gold" style="width:100%;justify-content:center">Request investment</span>
+  <div class="note" style="margin-top:14px">Payment is made in person at our office. Staff will record and confirm it.</div>
+ </div>
+ <div class="card pad"><h3 style="margin-bottom:10px">Documents</h3>${['Investment agreement (template)','Risk disclosure','Project budget'].map(d=>`<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #efede6" class="sm"><span>📄 ${d}</span><span class="muted">PDF</span></div>`).join('')}</div>
+</div></div></div>`);
+
+/* 6 Dashboard */
+F('dash','06 · Investor — Dashboard & portfolio',1360,2260,1280,1240,'Invested amount, estimated vs realised return, project status, agreements and receipts, grouped by project.',`
+${nav(-1,'EN',false,`<span class="chip ok">✓ Verified</span><span class="av">LD</span>`).replace('<a>Contact</a>','<a>Contact</a>').replace('Projects</a>','Projects</a><a class="on">Dashboard</a>')}
+<div style="padding:36px 64px"><h2>Hello, Lucía 👋</h2><div class="muted sm" style="margin-bottom:24px">Here’s your portfolio today</div>
+<div class="grid" style="grid-template-columns:repeat(4,1fr)">
+ <div class="card kpi"><div class="l">Total invested</div><div class="n">${E}32,000</div><span class="chip ok">3 funded projects</span></div>
+ <div class="card kpi"><div class="l">Estimated return <span class="est">ESTIMATE</span></div><div class="n">${E}4,160</div><span class="chip gray">~13% blended</span></div>
+ <div class="card kpi"><div class="l">Realised returns</div><div class="n">${E}1,520</div><span class="chip ok">1 project closed</span></div>
+ <div class="card kpi"><div class="l">Pending confirmation</div><div class="n">${E}10,000</div><span class="chip warn">Awaiting bank match</span></div>
+</div>
+<div style="display:grid;grid-template-columns:1.7fr 1fr;gap:20px;margin-top:20px">
+<div class="card"><div class="pad" style="padding-bottom:12px"><h3>My investments by project</h3></div>
+<table class="tbl"><tr><th>Project</th><th>Invested</th><th>Est. / Realised</th><th>Status</th><th>Payment</th></tr>
+${[['Calle Mayor 12, Valencia','15,000','~ 1,950','Funding','info','Confirmed','ok'],['Carrer del Mar 8, Alicante','10,000','~ 1,300','Renovating','warn','Pending','warn'],['Av. de Andalucía 41, Málaga','7,000','~ 910','On sale','ok','Confirmed','ok'],['C/ Alcalá 90, Madrid','5,000','1,520 realised','Closed','gray','Confirmed','ok']].map(r=>`<tr><td><b>${r[0]}</b></td><td>${E}${r[1]}</td><td>${E}${r[2]}${r[2].includes('real')?'':' <span class="est">EST</span>'}</td><td><span class="chip ${r[4]}">${r[3]}</span></td><td><span class="chip ${r[6]}">${r[5]}</span></td></tr>`).join('')}</table></div>
+<div class="grid" style="align-content:start">
+ <div class="card pad"><h3 style="margin-bottom:14px">Allocation</h3>
+ <div style="display:flex;gap:20px;align-items:center"><div style="width:120px;height:120px;border-radius:50%;background:conic-gradient(var(--brand) 0 47%,var(--gold) 47% 78%,var(--ok) 78% 100%);display:grid;place-items:center"><div style="width:74px;height:74px;border-radius:50%;background:#fff"></div></div>
+ <div class="sm" style="line-height:2"><span class="dot" style="color:var(--brand)"></span> Valencia 47%<br><span class="dot" style="color:var(--gold)"></span> Alicante 31%<br><span class="dot" style="color:var(--ok)"></span> Málaga 22%</div></div></div>
+ <div class="card pad"><h3 style="margin-bottom:6px">Agreements &amp; receipts</h3>${['Agreement — Calle Mayor 12','Receipt — Carrer del Mar 8','Agreement — Av. de Andalucía 41'].map(d=>`<div style="display:flex;justify-content:space-between;padding:9px 0;border-bottom:1px solid #efede6" class="sm"><span>📄 ${d}</span><span style="color:var(--info);font-weight:600">Open</span></div>`).join('')}</div>
+</div></div>
+<div class="card pad" style="margin-top:20px"><h3 style="margin-bottom:6px">Latest project updates</h3>
+${[['Calle Mayor 12','Structural works 80% complete — new photos added','2 days ago'],['Carrer del Mar 8','Kitchen &amp; bathrooms installed','1 week ago'],['Av. de Andalucía 41','Property listed for sale at €720,000','2 weeks ago']].map(u=>`<div class="tl"><div style="flex:1"><b>${u[0]}</b><div class="muted sm">${u[1]}</div></div><span class="muted xs">${u[2]}</span></div>`).join('')}</div></div>`);
+
+/* 7 Admin verification queue */
+F('verif','07 · Admin — Investor verification queue',0,3580,1280,900,'Reviewer lists investors, reviews identity docs and recording of in-person meeting, then submits for approval. Approver records who/when.',`
+<div style="display:flex;height:100%">${side('Verification')}
+<div style="flex:1;overflow:hidden">${adminTop('Investor verification','12 waiting · 3 awaiting approver','<span class="btn gold sm">+ Record new in-person visit</span>')}
+<div style="padding:22px 36px;display:grid;grid-template-columns:1.3fr 1fr;gap:20px">
+<div class="card"><div style="display:flex;gap:8px;padding:16px"><span class="act" style="background:var(--brand);color:#fff">Pending visit · 5</span><span class="act">Ready for review · 4</span><span class="act">Awaiting approver · 3</span><span class="act">Verified</span><span class="act">Rejected</span></div>
+<table class="tbl"><tr><th>Investor</th><th>Registered</th><th>Status</th><th></th></tr>
+${[['Lucía Demo','9 Dec','Pending visit','warn'],['Marco Rossi','8 Dec','Ready for review','info'],['Aisha Khan','8 Dec','Awaiting approver','info'],['Pedro Gil','6 Dec','Pending visit','warn'],['Sara Nouri','5 Dec','Rejected','bad'],['Tom Weber','4 Dec','Verified','ok']].map((r,i)=>`<tr style="${i==1?'background:#f0f6f6':''}"><td style="display:flex;gap:10px;align-items:center"><span class="av">${r[0].split(' ').map(x=>x[0]).join('')}</span><b>${r[0]}</b></td><td class="muted">${r[1]}</td><td><span class="chip ${r[3]}">${r[2]}</span></td><td style="text-align:right"><span class="btn ghost sm">Open</span></td></tr>`).join('')}</table></div>
+<div class="card pad"><div style="display:flex;gap:12px;align-items:center"><span class="av" style="width:46px;height:46px">MR</span><div><h3>Marco Rossi</h3><div class="muted sm">marco.demo@example.com</div></div></div>
+<div class="grid" style="margin-top:20px;gap:14px">
+<div class="row2"><div><div class="muted xs">Visit date</div><b>9 Dec 2026</b></div><div><div class="muted xs">Office / staff</div><b>Valencia · M. Ruiz</b></div></div>
+<div><div class="muted xs" style="margin-bottom:6px">Identity document (private)</div><div class="card" style="padding:12px;display:flex;justify-content:space-between;align-items:center" ><span class="sm">🪪 Passport — SYNTHETIC-123</span><span class="chip gray">🔒 Short-lived link</span></div></div>
+<div><div class="muted xs" style="margin-bottom:6px">Signed agreement</div><div class="card" style="padding:12px" ><span class="sm">📄 Investment agreement.pdf</span></div></div>
+<div class="note">Reviewer cannot approve own submissions — a second person approves (confirm with company).</div>
+<div style="display:flex;gap:10px"><span class="btn sm">Submit for approval</span><span class="btn bad sm">Reject…</span></div></div></div>
+</div></div></div>`);
+
+/* 8 Record investment */
+F('record','08 · Admin — Record in-person investment',1360,3580,1280,900,'Staff record amount, payment method and external reference + evidence. No raw card data. Status: pending → received → verified.',`
+<div style="display:flex;height:100%">${side('Investments','Finance')}
+<div style="flex:1">${adminTop('Record investment','Offline payment · recorded by staff','<span class="chip warn">Draft</span>')}
+<div style="padding:22px 36px;display:grid;grid-template-columns:1.5fr 1fr;gap:20px">
+<div class="card pad"><div class="grid" style="gap:18px">
+<div class="row2"><div><div class="lbl">Verified investor</div><div class="in" style="color:var(--ink)">Tom Weber ▾</div></div><div><div class="lbl">Project</div><div class="in" style="color:var(--ink)">Calle Mayor 12, Valencia ▾</div></div></div>
+<div class="row2"><div><div class="lbl">Amount</div><div class="in" style="color:var(--ink);font-weight:600">${E} 20,000</div><div class="xs" style="color:var(--ok);margin-top:4px">✓ Meets ${E}10,000 minimum · within project limit</div></div><div><div class="lbl">Date of payment</div><div class="in" style="color:var(--ink)">9 Dec 2026</div></div></div>
+<div><div class="lbl">Payment method</div><div style="display:flex;gap:10px"><span class="act" style="background:var(--brand);color:#fff;padding:8px 16px">Bank transfer</span><span class="act" style="padding:8px 16px">Card terminal</span></div></div>
+<div class="row2"><div><div class="lbl">External payment reference</div><div class="in">TRF-2026-884213</div></div><div><div class="lbl">Signed agreement</div><div class="in">📎 agreement_TW.pdf</div></div></div>
+<div><div class="lbl">Payment evidence</div><div class="in" style="border-style:dashed;text-align:center;padding:22px">⬆ Drop receipt / bank slip here</div></div>
+<div class="note">Never enter card numbers. Only the terminal/bank reference is stored.</div>
+<div style="display:flex;gap:10px"><span class="btn">Save as pending</span><span class="btn ghost">Cancel</span></div></div></div>
+<div class="grid" style="align-content:start">
+<div class="card pad"><h3 style="margin-bottom:16px">Reconciliation status</h3>
+${[['done','Recorded','M. Ruiz · 9 Dec 10:42'],['cur','Received in account','Finance to confirm against bank statement'],['','Verified',''],['','Investment marked as funded','Only after verification']].map(s=>`<div class="step ${s[0]}" style="padding-bottom:14px"><span class="c">${s[0]=='done'?'✓':''}</span><div><b>${s[1]}</b><div class="muted sm">${s[2]}</div></div></div>`).join('')}
+<div class="muted xs">Statuses: pending · received · verified · rejected · refunded</div></div>
+<div class="card pad"><h3 style="margin-bottom:8px">Audit trail</h3><div class="sm muted" style="line-height:1.9">09 Dec 10:42 · M. Ruiz created draft<br>09 Dec 10:44 · Evidence uploaded<br>— awaiting Finance Officer</div></div></div>
+</div></div></div>`);
+
+/* 9 Project ledger */
+F('ledger','09 · Admin — Project ledger & costs',0,4560,1280,900,'Separate ledger per project: contributions, costs, sale proceeds, adjustments. Estimated vs realised clearly separated.',`
+<div style="display:flex;height:100%">${side('Costs &amp; ledger','Project manager')}
+<div style="flex:1">${adminTop('Calle Mayor 12 — Ledger','Project ledger · all changes are audited','<span class="btn ghost sm">Export CSV</span> <span class="btn sm" style="margin-left:8px">+ Add entry</span>')}
+<div style="padding:22px 36px"><div class="grid" style="grid-template-columns:repeat(4,1fr)">
+<div class="card kpi"><div class="l">Contributions</div><div class="n">${E}389,000</div></div>
+<div class="card kpi"><div class="l">Costs to date</div><div class="n">${E}331,400</div></div>
+<div class="card kpi"><div class="l">Sale proceeds</div><div class="n" style="color:var(--muted)">—</div><span class="chip gray">Not sold yet</span></div>
+<div class="card kpi"><div class="l">Projected net result</div><div class="n">${E}86,000</div><span class="est">ESTIMATE</span></div></div>
+<div class="card" style="margin-top:20px"><div style="display:flex;align-items:center;padding:16px 20px"><h3>Entries</h3><div class="sp"></div><span class="act">All</span> <span class="act" style="margin-left:6px">Purchase</span><span class="act" style="margin-left:6px">Renovation</span><span class="act" style="margin-left:6px">Legal &amp; tax</span><span class="act" style="margin-left:6px">Sale</span></div>
+<table class="tbl"><tr><th>Date</th><th>Category</th><th>Description</th><th>Type</th><th>Amount</th><th>By</th></tr>
+${[['12 Mar','Purchase','Property acquisition','Cost','-285,000','AdminDemo'],['14 Mar','Taxes','Transfer tax &amp; notary','Cost','-24,600','AdminDemo'],['02 Jun','Renovation','Demolition &amp; structure','Cost','-14,200','P. Gil'],['10 Jul','Investors','Contribution — T. Weber','Contribution','+20,000','M. Ruiz'],['21 Sep','Renovation','Electrics &amp; plumbing','Cost','-7,600','P. Gil'],['30 Sep','Adjustment','Invoice correction (approved)','Adjustment','+200','F. Lopez']].map(r=>`<tr><td class="muted">${r[0]}</td><td><span class="chip gray">${r[1]}</span></td><td>${r[2]}</td><td>${r[3]}</td><td><b style="color:${r[4][0]=='+'?'var(--ok)':'var(--ink)'}">${E}${r[4]}</b></td><td class="muted">${r[5]}</td></tr>`).join('')}</table></div></div></div></div>`);
+
+/* 10 Persian RTL */
+F('fa','10 · Persian (FA) — RTL landing',1360,4560,1280,900,'Persian layout mirrored: navigation, hero, tables and steppers flip to right-to-left.',`
+<div dir="rtl" style="height:100%;font-family:Vazirmatn,Tahoma,'Segoe UI',sans-serif">
+<div class="nav" style="padding:0 48px"><div class="logo"><i>⌂</i>کاسا کاپیتال</div><a>پروژه‌ها</a><a>نحوه کار</a><a>درباره ما</a><a>تماس</a><div class="sp"></div><div class="lang"><b>EN</b><b>ES</b><b class="on">FA</b></div><a>ورود</a><span class="btn sm">ایجاد حساب</span></div>
+<div style="display:grid;grid-template-columns:1.1fr 1fr;gap:56px;padding:60px 64px;align-items:center">
+<div><span class="chip" style="background:var(--goldbg);color:#8a5d0b;margin-bottom:18px">خرید · بازسازی · فروش</span>
+<h1 style="font-size:42px;line-height:1.35">در پروژه‌های ملکی سرمایه‌گذاری کنید، با شفافیت کامل.</h1>
+<p class="muted" style="font-size:17px;margin:20px 0 28px">هر ملک یک پروژه مستقل با دفتر مالی جداگانه است. بازده به عملکرد واقعی هر پروژه بستگی دارد و تضمینی وجود ندارد.</p>
+<div style="display:flex;gap:12px"><span class="btn gold">ایجاد حساب ←</span><span class="btn ghost">نحوه کار</span></div></div>
+<div style="height:340px;border-radius:24px;overflow:hidden">${photo()}</div></div>
+<div style="padding:0 64px"><h3 style="margin-bottom:14px">پروژه‌های فعلی</h3><div class="card"><table class="tbl"><tr><th>پروژه</th><th>وضعیت</th><th>تأمین مالی</th><th>حداقل</th></tr>
+<tr><td><b>خیابان مایور ۱۲، والنسیا</b></td><td><span class="chip info">در حال جذب</span></td><td>۷۲٪</td><td>۱۰٬۰۰۰ €</td></tr>
+<tr><td><b>کارر دل مار ۸، آلیکانته</b></td><td><span class="chip warn">در حال بازسازی</span></td><td>۱۰۰٪</td><td>۱۰٬۰۰۰ €</td></tr></table></div></div></div>`,'rtl');
+
+/* 11 mobile */
+const mphone=(inner)=>`<div class="mob" style="height:100%;display:flex;flex-direction:column">${inner}</div>`;
+F('m1','11 · Mobile — Dashboard',1360+1280+80,0,390,844,'Responsive investor dashboard.',mphone(`
+<div style="padding:46px 20px 14px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center"><div class="logo"><i>⌂</i>Casa Capital</div><div class="sp"></div><span class="chip ok">✓ Verified</span></div>
+<div style="padding:20px;display:grid;gap:14px;overflow:hidden"><h2 style="font-size:22px">Hello, Lucía</h2>
+<div class="card kpi" style="background:var(--brand);color:#fff;border:0"><div class="l" style="color:#9cc4c2">Total invested</div><div class="n">${E}32,000</div><div class="xs" style="color:#9cc4c2">Est. return ${E}4,160 · ESTIMATE</div></div>
+<div class="grid" style="grid-template-columns:1fr 1fr;gap:12px"><div class="card kpi" style="padding:14px"><div class="l">Realised</div><div class="n" style="font-size:20px">${E}1,520</div></div><div class="card kpi" style="padding:14px"><div class="l">Pending</div><div class="n" style="font-size:20px">${E}10,000</div></div></div>
+<h3>My projects</h3>${projects.slice(0,3).map(p=>`<div class="card" style="padding:12px;display:flex;gap:12px;align-items:center"><div style="width:56px;height:56px;border-radius:10px;overflow:hidden;flex:none">${photo(p.cls)}</div><div style="flex:1"><b class="sm">${p.n.split(',')[0]}</b><div class="bar" style="margin-top:8px"><i style="width:${p.pct}%"></i></div></div><span class="chip ${p.c}">${p.s}</span></div>`).join('')}</div>
+<div class="sp"></div><div style="display:flex;justify-content:space-around;padding:12px 0 24px;background:#fff;border-top:1px solid var(--line)" class="xs"><b style="color:var(--brand)">▣<br>Home</b><span class="muted">▦<br>Projects</span><span class="muted">▤<br>Docs</span><span class="muted">◉<br>Profile</span></div>`));
+F('m2','12 · Mobile — Pending verification (ES)',1360+1280+80+470,0,390,844,'Spanish locale, pending state.',mphone(`
+<div style="padding:46px 20px 14px;background:#fff;border-bottom:1px solid var(--line);display:flex;align-items:center"><div class="logo"><i>⌂</i>Casa Capital</div><div class="sp"></div><div class="lang"><b>EN</b><b class="on">ES</b><b>FA</b></div></div>
+<div style="padding:20px;display:grid;gap:16px"><div class="banner" style="background:var(--warnbg);color:#6b4a0c"><span style="font-size:22px">⏳</span><div class="sm"><b>Verificación pendiente</b><br>Visite nuestra oficina con su documento de identidad.</div></div>
+<div class="card pad" style="padding:18px"><h3 style="margin-bottom:14px">Progreso</h3>${[['done','Cuenta creada'],['cur','Visita a la oficina'],['','Revisión del personal'],['','Aprobación']].map(s=>`<div class="step ${s[0]}" style="padding-bottom:14px"><span class="c">${s[0]=='done'?'✓':''}</span><div style="align-self:center"><b>${s[1]}</b></div></div>`).join('')}</div>
+<div class="lockov" style="height:170px"><div class="blur">${pcard(projects[0])}</div><div class="msg"><span class="chip lock">🔒 Solo inversores verificados</span></div></div></div>`));
+
+/* ---- Render ---- */
+const world=document.getElementById('world'),layers=document.getElementById('layers'),canvas=document.getElementById('canvas');
+world.innerHTML=frames.map(f=>`<div class="frame" id="f-${f.id}" style="left:${f.x}px;top:${f.y}px;width:${f.w}px;height:${f.h}px"><div class="flabel">${f.name}</div><div class="fbody" ${f.dir?`dir="${f.dir}"`:''}>${f.html}</div></div>`).join('');
+layers.innerHTML='<div class="layer sec">Page 1 · Screens</div>'+frames.map(f=>`<div class="layer" data-id="${f.id}"><i></i>${f.name}</div>`).join('');
+if(location.search.includes('print'))document.body.classList.add('print');
+let s=.5,tx=40,ty=60;
+const apply=()=>{world.style.transform=`translate(${tx}px,${ty}px) scale(${s})`;document.getElementById('zl').textContent=Math.round(s*100)+'%'};
+function zoomAt(f,cx,cy){const n=Math.min(2,Math.max(.1,s*f));tx=cx-(cx-tx)*(n/s);ty=cy-(cy-ty)*(n/s);s=n;apply()}
+canvas.addEventListener('wheel',e=>{e.preventDefault();const r=canvas.getBoundingClientRect();if(e.ctrlKey||e.metaKey)zoomAt(e.deltaY<0?1.1:.9,e.clientX-r.left,e.clientY-r.top);else{tx-=e.deltaX;ty-=e.deltaY;apply()}},{passive:false});
+let d=null;canvas.addEventListener('mousedown',e=>{d={x:e.clientX-tx,y:e.clientY-ty};canvas.classList.add('drag')});
+addEventListener('mousemove',e=>{if(d){tx=e.clientX-d.x;ty=e.clientY-d.y;apply()}});addEventListener('mouseup',()=>{d=null;canvas.classList.remove('drag')});
+function select(id){const f=frames.find(x=>x.id==id);document.querySelectorAll('.frame').forEach(e=>e.classList.toggle('sel',e.id=='f-'+id));document.querySelectorAll('.layer[data-id]').forEach(e=>e.classList.toggle('on',e.dataset.id==id));
+ pname.textContent=f.name;pdesc.textContent=f.desc;pw.textContent=f.w;ph.textContent=f.h;return f}
+function focus(id){const f=select(id),r=canvas.getBoundingClientRect();s=Math.min((r.width-120)/f.w,(r.height-120)/f.h,1);tx=(r.width-f.w*s)/2-f.x*s;ty=(r.height-f.h*s)/2-f.y*s;world.style.transition='transform .35s';apply();setTimeout(()=>world.style.transition='',380)}
+layers.addEventListener('click',e=>{const l=e.target.closest('.layer[data-id]');if(l)focus(l.dataset.id)});
+world.addEventListener('dblclick',e=>{const f=e.target.closest('.frame');if(f)focus(f.id.slice(2))});
+world.addEventListener('click',e=>{const f=e.target.closest('.frame');if(f)select(f.id.slice(2))});
+zi.onclick=()=>zoomAt(1.2,canvas.clientWidth/2,canvas.clientHeight/2);zo.onclick=()=>zoomAt(.83,canvas.clientWidth/2,canvas.clientHeight/2);
+function fit(){const r=canvas.getBoundingClientRect();s=Math.min((r.width-80)/3600,(r.height-80)/5460);tx=40;ty=50;apply()}
+zf.onclick=fit;focus('landing');
+</script>
+</body>
+</html>

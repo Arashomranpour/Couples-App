@@ -10,6 +10,9 @@ const PAGE = 80;
 const newId = () => Date.now().toString(36).padStart(9, '0') + rid(3);
 const ID_RE = /^[0-9a-z]{9}[0-9a-f]{6}$/;
 
+// The open chat polls every 3 s, so anyone checking in this recently is looking at it.
+const VIEWING_MS = 10_000;
+
 const view = (m: any) =>
   m.deleted ? { id: m.id, from: m.from, createdAt: m.createdAt, deleted: true } : strip(m);
 
@@ -18,6 +21,7 @@ export function registerChat(app: App) {
     const pk = pkOf(c);
     const me = c.get('user');
     const before = c.req.query('before');
+    if (!before) await putItem({ pk, sk: `VIEW#${me}`, at: Date.now() });
     const r = await query(pk, {
       ...(before && ID_RE.test(before) ? { from: 'MSG#', to: `MSG#${before}` } : { prefix: 'MSG#' }),
       limit: PAGE + 1,
@@ -48,6 +52,12 @@ export function registerChat(app: App) {
     return c.json({ ok: true });
   });
 
+  // The chat was closed or the app went to the background: notify again straight away.
+  app.post('/chat/away', async (c) => {
+    await putItem({ pk: pkOf(c), sk: `VIEW#${c.get('user')}`, at: 0 });
+    return c.json({ ok: true });
+  });
+
   app.post('/chat', async (c) => {
     const pk = pkOf(c);
     const me = c.get('user');
@@ -69,7 +79,8 @@ export function registerChat(app: App) {
     const members = await getMembers(pk);
     const other = members.find((m) => m.username !== me);
     const mine = members.find((m) => m.username === me);
-    if (other) await notify(pk, other.username, { title: mine?.displayName ?? 'Our Space', body: text.length > 120 ? text.slice(0, 117) + '…' : text, url: '/chat' });
+    const viewing = other && Date.now() - ((await getItem(pk, `VIEW#${other.username}`))?.at ?? 0) < VIEWING_MS;
+    if (other && !viewing) await notify(pk, other.username, { title: mine?.displayName ?? 'Our Space', body: text.length > 120 ? text.slice(0, 117) + '…' : text, url: '/chat' });
     return c.json(view(msg));
   });
 
