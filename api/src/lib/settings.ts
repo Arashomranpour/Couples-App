@@ -19,6 +19,8 @@ export interface Settings {
   periodShared: boolean;
   intimacyEnabled: boolean;
   chatBgKey?: string;
+  /** Each partner's birthday (YYYY-MM-DD), by username. */
+  birthdays?: Record<string, string>;
   theme: typeof DEFAULT_THEME;
 }
 

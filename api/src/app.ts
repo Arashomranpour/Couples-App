@@ -191,6 +191,14 @@ export function buildApp(): App {
     if ('title' in b) next.title = str(b.title, 40) || undefined;
     if ('startDate' in b) next.startDate = isDate(b.startDate) ? b.startDate : undefined;
     if ('timezone' in b) next.timezone = str(b.timezone, 60) || undefined;
+    if (b.birthdays && typeof b.birthdays === 'object') {
+      const out: Record<string, string> = {};
+      for (const u of users) {
+        const v = b.birthdays[u.username];
+        if (isDate(v) && v <= new Date().toISOString().slice(0, 10)) out[u.username] = v;
+      }
+      next.birthdays = out;
+    }
     if ('periodOwner' in b && (b.periodOwner === '' || users.some((u) => u.username === b.periodOwner))) {
       if (!cur.periodOwner || cur.periodOwner === c.get('user')) next.periodOwner = b.periodOwner;
     }

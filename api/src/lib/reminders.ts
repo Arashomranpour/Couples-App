@@ -23,11 +23,27 @@ function hourIn(tz: string): number {
 const onDay = (e: { date: string; yearly?: boolean }, day: string) =>
   e.date === day || (!!e.yearly && e.date.slice(5) === day.slice(5) && e.date <= day);
 
-type Reminder = { key: string; title: string; body: string };
+type Reminder = { key: string; title: string; body: string; to?: string[] };
+export type Birthday = { user: string; name: string; date: string; others: string[] };
 
 /** Everything worth a nudge today (offset 0) or tomorrow (offset 1). */
-export function remindersFor(today: string, events: any[], startDate?: string): Reminder[] {
+export function remindersFor(today: string, events: any[], startDate?: string, birthdays: Birthday[] = []): Reminder[] {
   const out: Reminder[] = [];
+
+  // A partner's birthday: their other half hears about it a week ahead and on the day.
+  for (const [off, label] of [[7, 'in 1 week'], [0, 'today']] as const) {
+    const day = addDays(today, off);
+    for (const b of birthdays) {
+      if (b.date.slice(5) !== day.slice(5) || b.date >= day) continue;
+      const age = Number(day.slice(0, 4)) - Number(b.date.slice(0, 4));
+      out.push({
+        key: `bday-${b.user}-${day}`,
+        title: `🎂 ${b.name}'s birthday ${label} (${age})`,
+        body: off === 0 ? `Make ${b.name}'s day special! 💕` : `It's on ${day.slice(8)}/${day.slice(5, 7)}. Time to plan a surprise 😉`,
+        to: b.others,
+      });
+    }
+  }
   const tomorrow = addDays(today, 1);
   const days: [string, 0 | 1][] = [[today, 0], [tomorrow, 1]];
 
@@ -84,8 +100,12 @@ async function runCouple(coupleId: string) {
   if (hourIn(tz) < SEND_HOUR) return 0;
   const today = todayIn(tz);
   const { items } = await query(pk, { prefix: 'EVENT#', all: true });
-  const list = remindersFor(today, items, s.startDate);
   const members = await getMembers(pk);
+  const birthdays: Birthday[] = members.flatMap((m) => {
+    const date = s.birthdays?.[m.username];
+    return date ? [{ user: m.username, name: m.displayName, date, others: members.filter((o) => o.username !== m.username).map((o) => o.username) }] : [];
+  });
+  const list = remindersFor(today, items, s.startDate, birthdays);
   let sent = 0;
   for (const r of list) {
     try {
@@ -97,7 +117,7 @@ async function runCouple(coupleId: string) {
     } catch {
       continue;
     }
-    await Promise.all(members.map((m) => notify(pk, m.username, { title: r.title, body: r.body, url: '/' })));
+    await Promise.all(members.filter((m) => !r.to || r.to.includes(m.username)).map((m) => notify(pk, m.username, { title: r.title, body: r.body, url: '/' })));
     sent++;
   }
   return sent;

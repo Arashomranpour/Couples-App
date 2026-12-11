@@ -14,6 +14,7 @@ export type Theme = {
 export type Settings = {
   title: string;
   startDate?: string;
+  birthdays?: Record<string, string>;
   timezone?: string;
   periodOwner: string;
   periodShared: boolean;

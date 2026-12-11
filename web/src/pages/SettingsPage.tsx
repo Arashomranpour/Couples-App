@@ -82,12 +82,13 @@ function Us() {
   const { s, reload } = useApp();
   const [title, setTitle] = useState(s.title);
   const [start, setStart] = useState(s.startDate ?? '');
+  const [bd, setBd] = useState<Record<string, string>>(s.birthdays ?? {});
   const [err, setErr] = useState('');
   const [ok, setOk] = useState(false);
   async function save() {
     setErr('');
     try {
-      await api.put('/settings', { title, startDate: start });
+      await api.put('/settings', { title, startDate: start, birthdays: bd });
       await reload();
       setOk(true);
       setTimeout(() => setOk(false), 2000);
@@ -103,6 +104,13 @@ function Us() {
       <input className="input" value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Honey" maxLength={40} />
       <label className="label">The day we got together</label>
       <input className="input" type="date" value={start} onChange={(e) => setStart(e.target.value)} />
+      {s.users.map((u) => (
+        <div key={u.username}>
+          <label className="label">{u.username === s.me.username ? 'My birthday' : `${u.displayName}'s birthday`}</label>
+          <input className="input" type="date" value={bd[u.username] ?? ''} max={new Date().toISOString().slice(0, 10)} onChange={(e) => setBd({ ...bd, [u.username]: e.target.value })} />
+        </div>
+      ))}
+      <p className="muted mt-2 text-xs">Each of you gets a reminder 1 week before your partner's birthday, and again on the day.</p>
       <button className="btn mt-3" onClick={save}>{ok ? 'Saved ✓' : 'Save'}</button>
     </div>
   );
